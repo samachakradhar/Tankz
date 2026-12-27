@@ -24,6 +24,7 @@ export default function ShieldButton({
     let rafId = 0;
     const start = performance.now();
     let lastDraw = 0;
+    const ctx = canvasRef.current?.getContext('2d') || null;
 
     const draw = (now) => {
       if (document.hidden) {
@@ -36,11 +37,11 @@ export default function ShieldButton({
         lastDraw = now;
         const canvas = canvasRef.current;
         const sheet = imgRef.current;
-        if (canvas && sheet && sheet.complete && sheet.naturalWidth > 0) {
-          const ctx = canvas.getContext('2d');
+        const drawCtx = ctx || canvas?.getContext('2d');
+        if (canvas && drawCtx && sheet && sheet.complete && sheet.naturalWidth > 0) {
           const w = canvas.width;
           const h = canvas.height;
-          ctx.clearRect(0, 0, w, h);
+          drawCtx.clearRect(0, 0, w, h);
 
           const { isActive: act, isReady: rdy } = stateRef.current;
           const elapsed = (now - start) / 1000;
@@ -52,15 +53,15 @@ export default function ShieldButton({
           const sw = sheet.naturalWidth / 4;
           const sh = sheet.naturalHeight / 4;
 
-          ctx.save();
-          ctx.globalAlpha = act ? 1 : rdy ? 0.96 : 0.34;
+          drawCtx.save();
+          drawCtx.globalAlpha = act ? 1 : rdy ? 0.96 : 0.34;
           // Center dome tightly inside the circular button lens
           const drawW = w * 1.1;
           const drawH = drawW * (sh / sw);
           const dx = (w - drawW) / 2;
           const dy = (h - drawH) / 2 + h * 0.03;
-          ctx.drawImage(sheet, col * sw, row * sh, sw, sh, dx, dy, drawW, drawH);
-          ctx.restore();
+          drawCtx.drawImage(sheet, col * sw, row * sh, sw, sh, dx, dy, drawW, drawH);
+          drawCtx.restore();
         }
       }
       rafId = requestAnimationFrame(draw);
@@ -139,8 +140,8 @@ export default function ShieldButton({
       {/* Exact 16-frame shield dome animated cleanly inside the circle */}
       <canvas
         ref={canvasRef}
-        width={128}
-        height={128}
+        width={96}
+        height={96}
         className="pointer-events-none relative z-10 h-[88%] w-[88%]"
       />
 

@@ -23,6 +23,33 @@ const brokenSpriteUrls = new Set([
 const enemyTintCache = new Map();
 const MAX_TINT_CACHE = 48;
 
+// Pre-baked radial glow stamps for tank hubs (eliminates per-frame createRadialGradient allocations!)
+const _glowStampCache = new Map();
+function getGlowStamp(color) {
+  let c = _glowStampCache.get(color);
+  if (c) return c;
+  if (typeof document === 'undefined') return null;
+  c = document.createElement('canvas');
+  c.width = 48;
+  c.height = 48;
+  const gctx = c.getContext('2d');
+  if (gctx) {
+    const g = gctx.createRadialGradient(24, 24, 1, 24, 24, 24);
+    g.addColorStop(0, color);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    gctx.fillStyle = g;
+    gctx.fillRect(0, 0, 48, 48);
+  }
+  if (_glowStampCache.size > 24) {
+    _glowStampCache.delete(_glowStampCache.keys().next().value);
+  }
+  _glowStampCache.set(color, c);
+  return c;
+}
+
+// Cached BOSS_SPRITE_WHEELS scaled coordinates & belt arc lengths (zero per-frame .map() / Math.hypot()!)
+const _bossWheelLayoutCache = new Map();
+
 function getOrCreateEnemyTintEntry(cacheKey) {
   if (typeof document === 'undefined') return null;
   let entry = enemyTintCache.get(cacheKey);
@@ -858,15 +885,13 @@ function drawTankTracks(ctx, {
       ctx.fill();
     }
 
-    // Glowing center hub halo (when tireTheme defines hubGlow)
+    // Glowing center hub halo (cached radial stamp — zero per-frame gradient allocations!)
     if (style.hubGlow) {
-      const hg = ctx.createRadialGradient(0, 0, 0.5, 0, 0, wheelRadius * 0.78);
-      hg.addColorStop(0, style.hubGlow);
-      hg.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = hg;
-      ctx.beginPath();
-      ctx.arc(0, 0, wheelRadius * 0.78, 0, Math.PI * 2);
-      ctx.fill();
+      const stamp = getGlowStamp(style.hubGlow);
+      if (stamp) {
+        const hr = wheelRadius * 0.78;
+        ctx.drawImage(stamp, -hr, -hr, hr * 2, hr * 2);
+      }
     }
 
     // Center hubcap
@@ -2073,43 +2098,51 @@ export function drawEnemyTank(ctx, options = {}) {
       const treadColor = tt?.tread || boltColor;
       const spikedTire = Boolean(tt?.spikedTire);
 
-      const scaleX = drawW / natW;
-      const scaleY = hullDrawH / natH;
-      const wheelList = spriteWheelSpec
-        ? spriteWheelSpec.wheels.map(([px, py, rx, ry]) => ({
-            wx: (px - natW * 0.5) * scaleX,
-            wy: -hullDrawH + py * scaleY,
-            wrx: rx * scaleX,
-            wry: ry * scaleY,
-          }))
-        : (() => {
-            const bw = arch.bossWheels;
-            const spanX = bw.xEnd - bw.xStart;
-            const list = [];
-            for (let wi = 0; wi < bw.count; wi++) {
-              const f = bw.count === 1 ? 0.5 : wi / (bw.count - 1);
-              list.push({
-                wx: bw.xStart + spanX * f,
-                wy: bw.yStart + (bw.yEnd - bw.yStart) * f - effGroundPadPx,
-                wrx: Math.max(4.5, bw.r * 0.92),
-                wry: Math.max(5.0, bw.r * 1.05),
-              });
-            }
-            return list;
-          })();
-
-      // 1. Continuous perspective-aligned scrolling chain tread cleats gliding along the bottom belt tangent
-      if (wheelList.length >= 2) {
+      const layoutKey = `${arch.id}|${Math.round(drawW)}|${Math.round(hullDrawH)}|${Math.round(effGroundPadPx)}`;
+      let layout = _bossWheelLayoutCache.get(layoutKey);
+      if (!layout) {
+        const scaleX = drawW / natW;
+        const scaleY = hullDrawH / natH;
+        const wheelList = spriteWheelSpec
+          ? spriteWheelSpec.wheels.map(([px, py, rx, ry]) => ({
+              wx: (px - natW * 0.5) * scaleX,
+              wy: -hullDrawH + py * scaleY,
+              wrx: rx * scaleX,
+              wry: ry * scaleY,
+            }))
+          : (() => {
+              const bw = arch.bossWheels;
+              const spanX = bw.xEnd - bw.xStart;
+              const list = [];
+              for (let wi = 0; wi < bw.count; wi++) {
+                const f = bw.count === 1 ? 0.5 : wi / (bw.count - 1);
+                list.push({
+                  wx: bw.xStart + spanX * f,
+                  wy: bw.yStart + (bw.yEnd - bw.yStart) * f - effGroundPadPx,
+                  wrx: Math.max(4.5, bw.r * 0.92),
+                  wry: Math.max(5.0, bw.r * 1.05),
+                });
+              }
+              return list;
+            })();
         const pts = wheelList.map((wl) => ({ x: wl.wx, y: wl.wy + wl.wry * 0.92 }));
-        // Compute cumulative arc length along the wheel bottom path
         const segLens = [0];
         let totalLen = 0;
         for (let i = 1; i < pts.length; i++) {
           totalLen += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
           segLens.push(totalLen);
         }
-        if (totalLen > 6) {
-          const linkStep = Math.max(6.2, wheelList[0].wrx * 1.35);
+        const linkStep = Math.max(6.2, (wheelList[0]?.wrx || 5) * 1.35);
+        layout = { wheelList, pts, segLens, totalLen, linkStep };
+        if (_bossWheelLayoutCache.size > 64) {
+          _bossWheelLayoutCache.delete(_bossWheelLayoutCache.keys().next().value);
+        }
+        _bossWheelLayoutCache.set(layoutKey, layout);
+      }
+      const { wheelList, pts, segLens, totalLen, linkStep } = layout;
+
+      // 1. Continuous perspective-aligned scrolling chain tread cleats gliding along the bottom belt tangent
+      if (wheelList.length >= 2 && totalLen > 6) {
           const shift = ((effTrackOffset % linkStep) + linkStep) % linkStep;
           ctx.save();
           // Subtle dark tread track channel for crisp cleat contrast
@@ -2144,7 +2177,6 @@ export function drawEnemyTank(ctx, options = {}) {
             ctx.restore();
           }
           ctx.restore();
-        }
       }
 
       // 2. Hero-quality 3/4-perspective rotating road wheels & rear toothed drive sprocket!
@@ -2222,15 +2254,13 @@ export function drawEnemyTank(ctx, options = {}) {
           ctx.fill();
         }
 
-        // Subtle biome energy hub glow
+        // Subtle biome energy hub glow (cached radial stamp — zero per-frame gradient allocations!)
         if (hubGlow) {
-          const hg = ctx.createRadialGradient(0, 0, 0.2, 0, 0, wr * 0.72);
-          hg.addColorStop(0, hubGlow);
-          hg.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = hg;
-          ctx.beginPath();
-          ctx.arc(0, 0, wr * 0.72, 0, Math.PI * 2);
-          ctx.fill();
+          const stamp = getGlowStamp(hubGlow);
+          if (stamp) {
+            const hr = wr * 0.72;
+            ctx.drawImage(stamp, -hr, -hr, hr * 2, hr * 2);
+          }
         }
 
         // Center axle cap

@@ -201,13 +201,19 @@ function getCraterProfile(proj) {
 }
 
 function pushPooled(g, arr, cursorKey, cap, item) {
-  if (!g || arr.length < cap) {
+  let effCap = cap;
+  if (g && g.isMobilePerf) {
+    if (cursorKey === 'particleCursor' && cap > 76) effCap = 76;
+    else if (cursorKey === 'gasCursor' && cap > 16) effCap = 16;
+    else if (cursorKey === 'debrisCursor' && cap > 16) effCap = 16;
+  }
+  if (!g || arr.length < effCap) {
     arr.push(item);
     return;
   }
-  const idx = (g[cursorKey] || 0) % cap;
+  const idx = (g[cursorKey] || 0) % effCap;
   arr[idx] = item;
-  g[cursorKey] = (idx + 1) % cap;
+  g[cursorKey] = (idx + 1) % effCap;
 }
 
 function getViewportTankScale(canvasHeight) {
@@ -1178,9 +1184,18 @@ export default function GameCanvas({
         soundManager.unlock();
         triggerActiveShield();
       }
-      if (e.code === 'Digit1' && equippedIds[0]) setSelectedMissileId(equippedIds[0]);
-      if (e.code === 'Digit2' && equippedIds[1]) setSelectedMissileId(equippedIds[1]);
-      if (e.code === 'Digit3' && equippedIds[2]) setSelectedMissileId(equippedIds[2]);
+      if (e.code === 'Digit1' && equippedIds[0]) {
+        selectedMissileRef.current = equippedIds[0];
+        setSelectedMissileId(equippedIds[0]);
+      }
+      if (e.code === 'Digit2' && equippedIds[1]) {
+        selectedMissileRef.current = equippedIds[1];
+        setSelectedMissileId(equippedIds[1]);
+      }
+      if (e.code === 'Digit3' && equippedIds[2]) {
+        selectedMissileRef.current = equippedIds[2];
+        setSelectedMissileId(equippedIds[2]);
+      }
       if (e.code === 'Escape' || e.code === 'KeyP') {
         setPhase((p) => (p === 'playing' ? 'paused' : p === 'paused' ? 'playing' : p));
       }
@@ -1340,6 +1355,9 @@ export default function GameCanvas({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d', { alpha: false });
+    const terrainGradCache = new Map();
+    let cachedHazGrad = null;
+    let cachedHazKey = '';
     let rafId = 0;
     let lastNow = performance.now();
 
@@ -1571,8 +1589,9 @@ export default function GameCanvas({
         slamDuration: isNukeImpact ? 0 : 0.14,
       };
       g.craters.push(crater);
-      if (g.craters.length > MAX_CRATERS) {
-        g.craters.shift();
+      const maxCr = g.isMobilePerf ? 36 : MAX_CRATERS;
+      if (g.craters.length > maxCr) {
+        g.craters.splice(0, g.craters.length - maxCr);
       }
 
       const surfaceY = groundBaseY + getDeformedTerrainHeight(impactX, stage.id, g.levelLength, g.seed, g.craters);
@@ -1989,7 +2008,10 @@ export default function GameCanvas({
     };
 
     const drawThemeProps = (ctx, prop, groundBaseY, stageId, levelLength, seed, time) => {
-      const y = groundBaseY + getTerrainHeight(prop.x, stageId, levelLength, seed);
+      if (prop._baseY === undefined) {
+        prop._baseY = getTerrainHeight(prop.x, stageId, levelLength, seed);
+      }
+      const y = groundBaseY + prop._baseY;
       const s = prop.scale;
       ctx.save();
       ctx.translate(prop.x, y + 4);
@@ -2425,13 +2447,12 @@ export default function GameCanvas({
 
       const rawW = canvas.clientWidth;
       const rawH = canvas.clientHeight;
-      // True responsive mobile camera zoom-out + 1.0x DPR cap on compact mobile:
-      // - Desktop / laptop (>= 1024x520) keeps exact 1.0x scale & up to 1.5x DPR.
-      // - Mobile landscape (even with Chrome's top URL bar open) caps DPR at 1.0
-      //   (cuts GPU fill work by 2.25x for fast smooth motion!) and zooms out
-      //   so ~1320px+ of wide battlefield and ~640px+ of sky/hills fit on screen!
+      // True responsive mobile camera zoom-out + crisp 1.5x DPR cap on compact mobile:
+      // - Desktop / laptop (>= 1024x520) keeps exact 1.0x scale & up to 2.0x DPR.
+      // - Mobile landscape caps DPR at 1.5 (2.78x fewer pixels than 2.5x — massive GPU speedup!)
+      //   while getSharpPlayerMipmap() keeps player & boss tanks razor-sharp!
       const isCompactMobile = rawW < 1024 || rawH < 520;
-      const dpr = Math.min(window.devicePixelRatio || 1, isCompactMobile ? 2.5 : 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, isCompactMobile ? 1.5 : 2);
       if (rawW > 0 && rawH > 0 && (canvas.width !== Math.round(rawW * dpr) || canvas.height !== Math.round(rawH * dpr))) {
         canvas.width = Math.round(rawW * dpr);
         canvas.height = Math.round(rawH * dpr);
@@ -2443,13 +2464,14 @@ export default function GameCanvas({
       const h = rawH / viewScale;
       ctx.setTransform(dpr * viewScale, 0, 0, dpr * viewScale, 0, 0);
       ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
+      ctx.imageSmoothingQuality = isCompactMobile ? 'low' : 'high';
 
       const g = gameRef.current;
       if (!g || rawW === 0 || rawH === 0) {
         rafId = requestAnimationFrame(loop);
         return;
       }
+      g.isMobilePerf = isCompactMobile;
 
       // Dynamic responsive framing: leaves crisp clearance above the riveted tactical bottom deck
       // while preserving bold tank silhouettes & sky headroom even on zoomed-out mobile screens!
@@ -2473,6 +2495,7 @@ export default function GameCanvas({
           g.hitStopTimer = Math.max(0, g.hitStopTimer - dt);
         } else {
         g.time += dt;
+        g.simTick = (g.simTick || 0) + 1;
         // Damped directional camera shake decaying *= 0.82 per 60Hz frame!
         const shakeDecay = Math.pow(0.82, dt * 60);
         g.shakeMag = (g.shakeMag || 0) * shakeDecay;
@@ -3822,7 +3845,8 @@ export default function GameCanvas({
           if (proj.trail.length > 10) proj.trail.shift();
 
           // Rich per-missile flight trail particles (shared pipeline for player & enemies!)
-          if (proj.fromPlayer || proj.trailType === 'acid' || proj.trailType === 'frost' || proj.trailType === 'electric' || proj.trailType === 'fire' || proj.trailType === 'neon' || proj.trailType === 'heavy') {
+          const skipMobileTrail = g.isMobilePerf && g.particles.length >= 56 && (g.simTick & 1) === 1;
+          if (!skipMobileTrail && (proj.fromPlayer || proj.trailType === 'acid' || proj.trailType === 'frost' || proj.trailType === 'electric' || proj.trailType === 'fire' || proj.trailType === 'neon' || proj.trailType === 'heavy')) {
             const pwx = proj.x;
             const pwy = groundBaseY + proj.y;
             const tt = proj.trailType || 'puff';
@@ -4882,15 +4906,25 @@ export default function GameCanvas({
           simSubSteps++;
         }
 
-        // Throttled HUD update (12Hz desktop / 8Hz mobile keeps React off the hot frame path)
+        // Throttled HUD update (12Hz desktop / 6.6Hz mobile keeps React off the hot frame path)
         g.uiSyncTimer += rawDt;
-        if (g.uiSyncTimer >= (isCompactMobile ? 0.12 : 0.08)) {
+        if (g.uiSyncTimer >= (isCompactMobile ? 0.15 : 0.08)) {
           g.uiSyncTimer = 0;
-          setCooldownsUi({ ...g.cooldowns });
-          setActiveDomeUi({
-            activeLeft: Math.max(0, p.activeDomeTimer || 0),
-            cooldownLeft: Math.max(0, p.activeDomeCooldown || 0),
-          });
+          const cdSig = equippedIds.map((id) => (g.cooldowns[id] || 0).toFixed(1)).join('|');
+          if (cdSig !== g.lastCooldownSig) {
+            g.lastCooldownSig = cdSig;
+            setCooldownsUi({ ...g.cooldowns });
+          }
+          const domeAct = Math.max(0, p.activeDomeTimer || 0);
+          const domeCd = Math.max(0, p.activeDomeCooldown || 0);
+          const domeSig = `${domeAct.toFixed(1)}|${domeCd.toFixed(1)}`;
+          if (domeSig !== g.lastDomeSig) {
+            g.lastDomeSig = domeSig;
+            setActiveDomeUi({
+              activeLeft: domeAct,
+              cooldownLeft: domeCd,
+            });
+          }
           const curSeg = getSegmentInfo(p.x, stage.id, g.levelLength);
           const livingEnemies = g.enemies.filter((e) => e.alive);
           const enemiesHp = livingEnemies.reduce((sum, e) => sum + Math.max(0, Math.ceil(e.hp)), 0);
@@ -4957,15 +4991,15 @@ export default function GameCanvas({
         const scrollX = ((g.cameraX * 0.12) % (drawW * 2) + drawW * 2) % (drawW * 2);
 
         const drawTile = (offsetX, flipped) => {
-          ctx.save();
           if (flipped) {
+            ctx.save();
             ctx.translate(offsetX + drawW, drawY);
             ctx.scale(-1, 1);
             ctx.drawImage(bgImg, 0, 0, drawW + 1, drawH);
+            ctx.restore();
           } else {
             ctx.drawImage(bgImg, offsetX, drawY, drawW + 1, drawH);
           }
-          ctx.restore();
         };
 
         for (let idx = -1; idx <= 2; idx++) {
@@ -5106,22 +5140,26 @@ export default function GameCanvas({
         ctx.fillRect(0, groundBaseY - 120, w, 130);
       }
 
-      // Soft horizon mist blending painted midground seamlessly into live zig-zag deformable terrain
-      const haz = ctx.createLinearGradient(0, groundBaseY - 56, 0, groundBaseY + 26);
-      haz.addColorStop(0, 'rgba(0,0,0,0)');
-      haz.addColorStop(
-        1,
-        bgKey === 'snow'
-          ? 'rgba(224, 242, 254, 0.3)'
-          : bgKey === 'desert'
-          ? 'rgba(253, 186, 116, 0.26)'
-          : bgKey === 'city'
-          ? 'rgba(88, 28, 135, 0.22)'
-          : bgKey === 'final'
-          ? 'rgba(249, 115, 22, 0.16)'
-          : 'rgba(15, 23, 42, 0.14)'
-      );
-      ctx.fillStyle = haz;
+      // Soft horizon mist blending painted midground seamlessly into live zig-zag deformable terrain (cached gradient!)
+      const hazKey = `${bgKey}|${Math.round(groundBaseY)}`;
+      if (!cachedHazGrad || cachedHazKey !== hazKey) {
+        cachedHazKey = hazKey;
+        cachedHazGrad = ctx.createLinearGradient(0, groundBaseY - 56, 0, groundBaseY + 26);
+        cachedHazGrad.addColorStop(0, 'rgba(0,0,0,0)');
+        cachedHazGrad.addColorStop(
+          1,
+          bgKey === 'snow'
+            ? 'rgba(224, 242, 254, 0.3)'
+            : bgKey === 'desert'
+            ? 'rgba(253, 186, 116, 0.26)'
+            : bgKey === 'city'
+            ? 'rgba(88, 28, 135, 0.22)'
+            : bgKey === 'final'
+            ? 'rgba(249, 115, 22, 0.16)'
+            : 'rgba(15, 23, 42, 0.14)'
+        );
+      }
+      ctx.fillStyle = cachedHazGrad;
       ctx.fillRect(0, groundBaseY - 56, w, 82);
 
       // Damped directional camera shake transform for world space (decays *= 0.82 per 60Hz frame)
@@ -5179,7 +5217,7 @@ export default function GameCanvas({
         if (cr.kind === 'nuke' || cr.circularHole) nukeCraters.push(cr);
       }
 
-      const step = 12;
+      const step = isCompactMobile ? 18 : 12;
       const startX = Math.floor(viewStart / step) * step;
       const endX = Math.ceil(viewEnd / step) * step;
       const nSamples = Math.max(2, Math.floor((endX - startX) / step) + 1);
@@ -5237,9 +5275,16 @@ export default function GameCanvas({
         for (let k = i0; k <= i1; k++) {
           if (terrainY[k] < minY) minY = terrainY[k];
         }
-        const tg = ctx.createLinearGradient(0, minY, 0, h);
-        tg.addColorStop(0, inNukeHole ? mixHex(bodyColor, '#18100a', 0.35 + nukeDepthFrac * 0.45) : bodyColor);
-        tg.addColorStop(1, deepColor);
+        const topColKey = inNukeHole ? mixHex(bodyColor, '#18100a', 0.35 + nukeDepthFrac * 0.45) : bodyColor;
+        const gradKey = `${topColKey}|${deepColor}|${Math.round(minY / 8) * 8}|${Math.round(h)}`;
+        let tg = terrainGradCache.get(gradKey);
+        if (!tg) {
+          if (terrainGradCache.size > 24) terrainGradCache.clear();
+          tg = ctx.createLinearGradient(0, Math.round(minY / 8) * 8, 0, h);
+          tg.addColorStop(0, topColKey);
+          tg.addColorStop(1, deepColor);
+          terrainGradCache.set(gradKey, tg);
+        }
         ctx.fillStyle = tg;
         ctx.beginPath();
         ctx.moveTo(startX + i0 * step, terrainY[i0]);
@@ -5343,7 +5388,8 @@ export default function GameCanvas({
         const fadeAfter = c.fadeAfter || 42;
         const ageAlpha = c.age > fadeAfter ? Math.max(0.32, 1 - (c.age - fadeAfter) / 24) : 1.0;
         const idxInAll = visibleCraterIdx[visIdx] ?? 999;
-        const poolFade = totalCraters >= MAX_CRATERS - 16 && idxInAll < 16 ? Math.max(0.25, idxInAll / 16) : 1.0;
+        const maxCrVis = isCompactMobile ? 36 : MAX_CRATERS;
+        const poolFade = totalCraters >= maxCrVis - 12 && idxInAll < 12 ? Math.max(0.25, idxInAll / 12) : 1.0;
         const alpha = Math.min(ageAlpha, poolFade);
 
         // Brief 140ms slam-in punch on rim ejecta depth
@@ -5359,7 +5405,7 @@ export default function GameCanvas({
           { u: -1, depthFrac: 0.18 }, { u: -0.65, depthFrac: 0.65 }, { u: -0.25, depthFrac: 1.05 },
           { u: 0.0, depthFrac: 1.15 }, { u: 0.35, depthFrac: 0.96 }, { u: 0.72, depthFrac: 0.58 }, { u: 1, depthFrac: 0.16 },
         ];
-        const surfaceSamples = denseCraters ? 8 : 10;
+        const surfaceSamples = isCompactMobile ? (denseCraters ? 5 : 6) : (denseCraters ? 8 : 10);
         const scorchSpan = R * 1.14;
         const buildScorchPath = (spanMult, depthMult) => {
           ctx.beginPath();
@@ -5639,7 +5685,8 @@ export default function GameCanvas({
         });
 
         // 7. Scattered comic-outlined loose stones & pebbles overlapping the rim and bowl floor
-        (c.stones || []).forEach((st) => {
+        const skipOldPebbles = isCompactMobile && visibleCraters.length > 8 && visIdx < visibleCraters.length - 8;
+        if (!skipOldPebbles) (c.stones || []).forEach((st) => {
           const sx = c.x + st.dx;
           const sy = sampleY(sx) + (st.inside ? 3 + st.dy * 0.4 : -1.5);
           ctx.save();
@@ -5773,20 +5820,19 @@ export default function GameCanvas({
             ctx.restore();
           }
 
-          // 2. Persistent Acid venom-green terrain tint (#84CC16 / #4D7C0F) curved smoothly along the slope
+          // 2. Persistent Acid venom-green terrain tint (#84CC16 / #4D7C0F) via pre-baked radial stamp!
           if (d.elementalType === 'acid' && d.zoneTimer > 0) {
             const zA = Math.min(1, d.zoneTimer / Math.max(1, d.zoneDuration || 6)) * fadeA;
-            ctx.save();
-            ctx.globalAlpha = 0.58 * zA;
-            const grad = ctx.createRadialGradient(d.x, surfY + 4, 4, d.x, surfY + 6, d.radius * 1.05);
-            grad.addColorStop(0, '#84CC16');
-            grad.addColorStop(0.6, '#4D7C0F');
-            grad.addColorStop(1, 'rgba(77, 124, 15, 0)');
-            ctx.fillStyle = grad;
-            ctx.beginPath();
-            ctx.ellipse(d.x, surfY + 4, d.radius * 1.08, 22, d.angle || 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
+            const acidStamp = getRadialStamp('#84CC16', '#4D7C0F');
+            if (acidStamp) {
+              ctx.save();
+              ctx.globalAlpha = 0.58 * zA;
+              ctx.translate(d.x, surfY + 4);
+              ctx.rotate(d.angle || 0);
+              const aw = d.radius * 2.16;
+              ctx.drawImage(acidStamp, -aw / 2, -22, aw, 44);
+              ctx.restore();
+            }
           }
 
           // 3. Electric branching #38BDF8 ground shock arcs (arcCount: 6, visual-only ambient sparks!)
@@ -5956,14 +6002,11 @@ export default function GameCanvas({
         if (e.isBoss) {
           const auraR = (68 + Math.sin(g.time * 18) * 10) * (e.scale || 1.2);
           ctx.save();
-          const ag = ctx.createRadialGradient(e.x, groundBaseY + e.y - 44 * (e.scale || 1), 8, e.x, groundBaseY + e.y - 44 * (e.scale || 1), auraR);
-          ag.addColorStop(0, `${powerCol}44`);
-          ag.addColorStop(0.65, `${powerCol}18`);
-          ag.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = ag;
-          ctx.beginPath();
-          ctx.arc(e.x, groundBaseY + e.y - 44 * (e.scale || 1), auraR, 0, Math.PI * 2);
-          ctx.fill();
+          const auraStamp = getRadialStamp(`${powerCol}44`, `${powerCol}18`);
+          if (auraStamp) {
+            const ay = groundBaseY + e.y - 44 * (e.scale || 1);
+            ctx.drawImage(auraStamp, e.x - auraR, ay - auraR, auraR * 2, auraR * 2);
+          }
 
           const lockR = Math.max(8, (1 - charge) * 42 + 8);
           ctx.strokeStyle = powerCol;
@@ -6263,7 +6306,7 @@ export default function GameCanvas({
           const domeCx = g.player.x + (g.player.jitterX || 0);
           const baseHalfW = drawW * 0.405; // Matches measured dome base span (257/320)
           const clipHalfW = drawW * 0.56;
-          const sampleN = 20;
+          const sampleN = isCompactMobile ? 12 : 20;
 
           // Sample real terrain heights (including slopes, hills, valleys & blast craters) under the dome!
           const centerGy = sampleY(domeCx);
@@ -6343,14 +6386,10 @@ export default function GameCanvas({
         const mz = getMissileMuzzleWorld(g.player);
         const pct = Math.min(1, 1 - g.chargeTimer / 0.25);
         const r = 10 + pct * 22;
-        const cg = ctx.createRadialGradient(mz.x, groundBaseY + mz.y, 2, mz.x, groundBaseY + mz.y, r);
-        cg.addColorStop(0, '#ffffff');
-        cg.addColorStop(0.5, '#fde047');
-        cg.addColorStop(1, 'rgba(249, 115, 22, 0)');
-        ctx.fillStyle = cg;
-        ctx.beginPath();
-        ctx.arc(mz.x, groundBaseY + mz.y, r, 0, Math.PI * 2);
-        ctx.fill();
+        const chargeStamp = getRadialStamp('#ffffff', '#fde047');
+        if (chargeStamp) {
+          ctx.drawImage(chargeStamp, mz.x - r, groundBaseY + mz.y - r, r * 2, r * 2);
+        }
       }
 
       // Draw Projectiles (actual flying rocket PNGs rotated along flight angle!)
@@ -7189,17 +7228,18 @@ export default function GameCanvas({
               <button
                 key={m.id}
                 onPointerDown={(e) => {
-                  // Trigger instantly on pointerDown so multi-touch switches missiles immediately
-                  // EVEN while the other thumb is continuously holding Left or Right move pedals!
+                  // Trigger instantly on pointerDown (sync ref BEFORE React re-render so rapid Switch->FIRE hits instantly!)
                   e.stopPropagation();
                   soundManager.unlock();
                   soundManager.playClick();
+                  selectedMissileRef.current = m.id;
                   setSelectedMissileId(m.id);
                 }}
                 onClick={(e) => {
                   // Keyboard-only fallback (pointer taps already handled on pointerDown)
                   if (e.detail === 0) {
                     soundManager.playClick();
+                    selectedMissileRef.current = m.id;
                     setSelectedMissileId(m.id);
                   }
                 }}

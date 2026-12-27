@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tkp-games-v45';
+const CACHE_NAME = 'tkp-games-v46';
 // Lean mobile-first precache (<1 MB): app shell, icons, lobby, starter tank, Stage 1 & shield dome.
 // All remaining stages, bosses, craters, infantry & cards lazy-cache on first visit!
 const PRECACHE_URLS = [
