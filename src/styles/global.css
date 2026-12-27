@@ -132,9 +132,17 @@ body,
 .stage-scroll {
   overflow-x: auto;
   overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
   touch-action: pan-x;
+  overscroll-behavior-x: contain;
   scrollbar-width: auto;
   scrollbar-color: #facc15 rgba(15, 23, 42, 0.85);
+}
+
+/* Override `button { touch-action: none }` inside horizontal carousels so touch swipes scroll smoothly! */
+.stage-scroll *,
+.missile-scroll * {
+  touch-action: pan-x !important;
 }
 
 .stage-scroll::-webkit-scrollbar {
@@ -162,7 +170,9 @@ body,
 .missile-scroll {
   overflow-x: auto;
   overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
   touch-action: pan-x;
+  overscroll-behavior-x: contain;
   scrollbar-width: thin;
   scrollbar-color: #fde047 rgba(15, 23, 42, 0.55);
 }

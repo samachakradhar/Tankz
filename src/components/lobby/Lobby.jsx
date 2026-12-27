@@ -563,7 +563,7 @@ export default function Lobby({
       </header>
 
       {/* CENTER HERO TANK (Massive, Grounded, Open-Air with Live Action Animations!) */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-[6%] sm:bottom-[7%] lg:bottom-[6%] z-10 flex flex-col items-center justify-end pl-[12%] md:pl-[10%] lg:pl-0">
+      <div className="lobby-hero-wrap pointer-events-none absolute inset-x-0 bottom-[6%] sm:bottom-[7%] lg:bottom-[6%] z-10 flex flex-col items-center justify-end pl-[12%] md:pl-[10%] lg:pl-0">
         <div
           onClick={handleFireTank}
           title="Tap to fire cannon!"

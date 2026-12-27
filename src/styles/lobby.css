@@ -116,6 +116,9 @@
 }
 
 @media (pointer: coarse) {
+  .lobby-hero-wrap {
+    padding-left: 0 !important;
+  }
   .lobby-nav-stack {
     align-items: flex-start !important;
     gap: 0.7rem !important;
@@ -149,9 +152,12 @@
     padding: 0.38rem 0.7rem !important;
     font-size: 0.7rem !important;
   }
+  .lobby-hero-wrap {
+    padding-left: 0 !important;
+  }
   .lobby-hero-tank {
-    height: 68vh !important;
-    max-height: 290px !important;
+    height: 62vh !important;
+    max-height: 255px !important;
   }
   .lobby-nav-stack {
     align-items: flex-start !important;
@@ -178,15 +184,92 @@
     padding-top: 0.5rem !important;
     padding-bottom: 0.5rem !important;
   }
+
+  /* Compact Tankers Garage split view for mobile landscape */
+  .garage-left {
+    width: 50% !important;
+  }
+  .garage-tank-img {
+    height: 44vh !important;
+    max-height: 185px !important;
+    max-width: 82% !important;
+  }
+  .garage-arrow-btn {
+    width: 2.15rem !important;
+    height: 2.15rem !important;
+    font-size: 0.85rem !important;
+    bottom: 0.25rem !important;
+  }
+  .garage-actions {
+    gap: 0.45rem !important;
+  }
+  .garage-action-btn {
+    padding: 0.35rem 0.85rem !important;
+    font-size: 0.68rem !important;
+    border-bottom-width: 4px !important;
+  }
+  .garage-panel {
+    width: 47% !important;
+    max-height: 84vh !important;
+    padding: 1.15rem 0.75rem 0.55rem !important;
+    overflow-y: auto !important;
+    touch-action: pan-y !important;
+  }
+  .garage-title {
+    font-size: 1.05rem !important;
+  }
+  .garage-tagline {
+    margin-top: 0.15rem !important;
+    margin-bottom: 0.3rem !important;
+    font-size: 0.58rem !important;
+    line-height: 1.2 !important;
+  }
+  .garage-perks {
+    margin-bottom: 0.3rem !important;
+    gap: 0.25rem !important;
+  }
+  .garage-perks span {
+    font-size: 0.52rem !important;
+    padding: 0.1rem 0.35rem !important;
+  }
+  .garage-stats {
+    gap: 0.25rem !important;
+  }
+  .garage-stat-track {
+    height: 0.55rem !important;
+  }
+
+  /* Compact horizontal scrollable Missiles cards for mobile landscape */
+  .missile-scroll {
+    padding: 0.55rem 1.25rem !important;
+    gap: 0.85rem !important;
+  }
+  .missile-card {
+    width: 8.5rem !important;
+    height: 9.75rem !important;
+    border-radius: 18px !important;
+    border-bottom-width: 6px !important;
+  }
+  .missile-card-title {
+    font-size: 0.95rem !important;
+  }
+  .missile-card-btn {
+    padding: 0.3rem 0.4rem !important;
+    font-size: 0.68rem !important;
+    border-bottom-width: 4px !important;
+  }
 }
 
 @media (max-height: 360px) {
   .lobby-topbar-badges {
     transform: scale(0.74);
   }
+  .lobby-hero-wrap {
+    padding-left: 0 !important;
+  }
   .lobby-hero-tank {
-    height: 72vh !important;
-    max-height: 250px !important;
+    height: 66vh !important;
+    max-height: 215px !important;
   }
   .lobby-nav-stack {
     gap: 0.55rem !important;
@@ -196,5 +279,16 @@
   .lobby-tankers-btn {
     width: 9.1rem !important;
     height: 2.9rem !important;
+  }
+  .garage-tank-img {
+    max-height: 150px !important;
+  }
+  .garage-panel {
+    max-height: 82vh !important;
+    padding: 1rem 0.6rem 0.45rem !important;
+  }
+  .missile-card {
+    width: 7.75rem !important;
+    height: 8.65rem !important;
   }
 }

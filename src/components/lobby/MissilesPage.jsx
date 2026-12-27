@@ -256,7 +256,7 @@ export default function MissilesPage({
               Missiles
             </span>
             <span className="rounded-lg border-2 border-black bg-slate-950/90 px-2 py-0.5 font-ui text-xs font-bold text-emerald-300 tabular-nums">
-              {equippedIds.length} / {MAX_EQUIPPED_MISSILES}
+              {unlockedIds.length} / {MISSILES.length}
             </span>
           </div>
         </div>
@@ -322,7 +322,7 @@ export default function MissilesPage({
                 <div
                   role="presentation"
                   onClick={() => handleCardClick(m)}
-                  className={`group relative w-44 h-52 sm:w-52 sm:h-60 md:h-[264px] rounded-[24px] border-[3px] border-b-[8px] flex flex-col justify-end overflow-visible transition-transform duration-200 hover:-translate-y-1.5 hover:scale-[1.03] active:scale-95 cursor-pointer ${
+                  className={`missile-card group relative w-44 h-52 sm:w-52 sm:h-60 md:h-[264px] rounded-[24px] border-[3px] border-b-[8px] flex flex-col justify-end overflow-visible transition-transform duration-200 hover:-translate-y-1.5 hover:scale-[1.03] active:scale-95 cursor-pointer ${
                     isEquipped
                       ? 'border-emerald-300 border-b-emerald-600 ring-4 ring-emerald-400/75 shadow-[0_0_28px_rgba(52,211,153,0.8),0_14px_26px_rgba(0,0,0,0.62)]'
                       : isFinalNuke && !isUnlocked
@@ -516,7 +516,7 @@ export default function MissilesPage({
 
                   {/* Bold readable missile name anchored over bottom gradient */}
                   <div className="relative z-10 w-full flex flex-col items-center pb-2.5 px-2">
-                    <span className="font-cartoon text-xl sm:text-2xl tracking-wider text-white uppercase leading-none text-arcade-title">
+                    <span className="missile-card-title font-cartoon text-xl sm:text-2xl tracking-wider text-white uppercase leading-none text-arcade-title">
                       {m.name}
                     </span>
                   </div>
@@ -526,7 +526,7 @@ export default function MissilesPage({
                 {!isUnlocked ? (
                   <button
                     onClick={() => handleCardClick(m)}
-                    className={`relative w-[92%] overflow-hidden border-[3px] border-black border-b-[5px] py-1.5 sm:py-2 font-cartoon text-xs sm:text-sm tracking-wider uppercase shadow-[0_6px_14px_rgba(0,0,0,0.6)] transition active:translate-y-1 active:border-b-2 cursor-pointer ${
+                    className={`missile-card-btn relative w-[92%] overflow-hidden border-[3px] border-black border-b-[5px] py-1.5 sm:py-2 font-cartoon text-xs sm:text-sm tracking-wider uppercase shadow-[0_6px_14px_rgba(0,0,0,0.6)] transition active:translate-y-1 active:border-b-2 cursor-pointer ${
                       canAfford
                         ? 'buy-pulse bg-gradient-to-b from-yellow-300 via-amber-400 to-orange-500 text-slate-950 hover:scale-105 hover:brightness-110'
                         : isFinalNuke
@@ -552,7 +552,7 @@ export default function MissilesPage({
                 ) : isEquipped ? (
                   <button
                     onClick={() => handleCardClick(m)}
-                    className="relative w-[92%] overflow-hidden border-[3px] border-black border-b-[5px] bg-gradient-to-b from-emerald-400 to-green-600 py-1.5 sm:py-2 font-cartoon text-xs sm:text-sm tracking-widest text-slate-950 uppercase shadow-[0_6px_16px_rgba(34,197,94,0.45)] transition hover:brightness-105 active:translate-y-1 active:border-b-2 cursor-pointer"
+                    className="missile-card-btn relative w-[92%] overflow-hidden border-[3px] border-black border-b-[5px] bg-gradient-to-b from-emerald-400 to-green-600 py-1.5 sm:py-2 font-cartoon text-xs sm:text-sm tracking-widest text-slate-950 uppercase shadow-[0_6px_16px_rgba(34,197,94,0.45)] transition hover:brightness-105 active:translate-y-1 active:border-b-2 cursor-pointer"
                     style={{ transform: 'skewX(-14deg)' }}
                   >
                     <span
@@ -566,7 +566,7 @@ export default function MissilesPage({
                 ) : (
                   <button
                     onClick={() => handleCardClick(m)}
-                    className="group relative w-[92%] overflow-hidden border-[3px] border-black border-b-[5px] bg-gradient-to-b from-sky-300 via-sky-400 to-amber-400 py-1.5 sm:py-2 font-cartoon text-xs sm:text-sm tracking-widest text-slate-950 uppercase shadow-[0_6px_16px_rgba(56,189,248,0.45)] transition hover:scale-105 hover:brightness-110 active:translate-y-1 active:border-b-2 cursor-pointer"
+                    className="missile-card-btn group relative w-[92%] overflow-hidden border-[3px] border-black border-b-[5px] bg-gradient-to-b from-sky-300 via-sky-400 to-amber-400 py-1.5 sm:py-2 font-cartoon text-xs sm:text-sm tracking-widest text-slate-950 uppercase shadow-[0_6px_16px_rgba(56,189,248,0.45)] transition hover:scale-105 hover:brightness-110 active:translate-y-1 active:border-b-2 cursor-pointer"
                     style={{ transform: 'skewX(-14deg)' }}
                   >
                     <span

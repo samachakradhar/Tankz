@@ -301,9 +301,9 @@ export default function TankersGarage({
       </header>
 
       {/* MAIN SPLIT HORIZONTAL CONTENT: 60% Grounded Tank / 38% Comic Stat Panel */}
-      <main className="relative z-10 flex flex-1 min-h-0 flex-row items-center justify-between gap-[2%] px-1 sm:px-3 pb-1">
+      <main className="garage-main relative z-10 flex flex-1 min-h-0 flex-row items-center justify-between gap-[2%] px-1 sm:px-3 pb-1">
         {/* LEFT 60%: MASSIVE GROUNDED TANK ON PEDESTAL */}
-        <section className="relative flex w-[60%] h-full flex-col items-center justify-end pb-1">
+        <section className="garage-left relative flex w-[60%] h-full flex-col items-center justify-end pb-1">
           {/* Tank Display Stage */}
           <div className="relative flex flex-1 w-full min-h-0 flex-col items-center justify-end">
             {/* Ownership / Lock Status Corner Badge */}
@@ -419,7 +419,7 @@ export default function TankersGarage({
                     ref={tankImgRef}
                     src={tank.image}
                     alt={tank.name}
-                    className={`relative z-10 h-[56vh] sm:h-[64vh] lg:h-[70vh] max-h-[470px] w-auto max-w-[90%] object-contain object-bottom drop-shadow-[0_14px_20px_rgba(0,0,0,0.85)] transition-[filter] duration-500 ${
+                    className={`garage-tank-img relative z-10 h-[56vh] sm:h-[64vh] lg:h-[70vh] max-h-[470px] w-auto max-w-[90%] object-contain object-bottom drop-shadow-[0_14px_20px_rgba(0,0,0,0.85)] transition-[filter] duration-500 ${
                       !isOwned ? 'brightness-[0.68] saturate-[0.72]' : 'brightness-100 saturate-100'
                     }`}
                   />
@@ -443,7 +443,7 @@ export default function TankersGarage({
             <button
               onClick={handlePrev}
               aria-label="Previous Tank"
-              className="absolute left-0 sm:left-1 bottom-2 z-30 flex h-11 w-11 sm:h-13 sm:w-13 items-center justify-center border-[3px] border-black border-b-[5px] bg-slate-900/95 text-lg sm:text-xl font-black text-white shadow-[0_6px_14px_rgba(0,0,0,0.6)] transition-transform duration-100 hover:bg-amber-400 hover:text-slate-950 active:scale-90 cursor-pointer"
+              className="garage-arrow-btn absolute left-0 sm:left-1 bottom-2 z-30 flex h-11 w-11 sm:h-13 sm:w-13 items-center justify-center border-[3px] border-black border-b-[5px] bg-slate-900/95 text-lg sm:text-xl font-black text-white shadow-[0_6px_14px_rgba(0,0,0,0.6)] transition-transform duration-100 hover:bg-amber-400 hover:text-slate-950 active:scale-90 cursor-pointer"
               style={{ transform: 'skewX(-12deg)' }}
             >
               <span style={{ transform: 'skewX(12deg)' }}>◀</span>
@@ -452,7 +452,7 @@ export default function TankersGarage({
             <button
               onClick={handleNext}
               aria-label="Next Tank"
-              className="absolute right-0 sm:right-1 bottom-2 z-30 flex h-11 w-11 sm:h-13 sm:w-13 items-center justify-center border-[3px] border-black border-b-[5px] bg-slate-900/95 text-lg sm:text-xl font-black text-white shadow-[0_6px_14px_rgba(0,0,0,0.6)] transition-transform duration-100 hover:bg-amber-400 hover:text-slate-950 active:scale-90 cursor-pointer"
+              className="garage-arrow-btn absolute right-0 sm:right-1 bottom-2 z-30 flex h-11 w-11 sm:h-13 sm:w-13 items-center justify-center border-[3px] border-black border-b-[5px] bg-slate-900/95 text-lg sm:text-xl font-black text-white shadow-[0_6px_14px_rgba(0,0,0,0.6)] transition-transform duration-100 hover:bg-amber-400 hover:text-slate-950 active:scale-90 cursor-pointer"
               style={{ transform: 'skewX(-12deg)' }}
             >
               <span style={{ transform: 'skewX(12deg)' }}>▶</span>
@@ -502,12 +502,12 @@ export default function TankersGarage({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <div className="garage-actions flex flex-wrap items-center justify-center gap-2.5">
               {/* Smart Buy / Unlock / Select / Equipped Button */}
               {isSelected ? (
                 <button
                   disabled
-                  className="relative overflow-hidden border-[3px] border-black border-b-[6px] bg-gradient-to-b from-emerald-400 to-green-600 px-7 sm:px-10 py-2 font-cartoon text-sm sm:text-base tracking-widest text-slate-950 uppercase shadow-[0_8px_20px_rgba(34,197,94,0.45)]"
+                  className="garage-action-btn relative overflow-hidden border-[3px] border-black border-b-[6px] bg-gradient-to-b from-emerald-400 to-green-600 px-7 sm:px-10 py-2 font-cartoon text-sm sm:text-base tracking-widest text-slate-950 uppercase shadow-[0_8px_20px_rgba(34,197,94,0.45)]"
                   style={{ transform: 'skewX(-14deg)' }}
                 >
                   <span className="relative z-10 inline-flex items-center gap-1.5" style={{ transform: 'skewX(14deg)' }}>
@@ -518,7 +518,7 @@ export default function TankersGarage({
               ) : isOwned ? (
                 <button
                   onClick={() => onSelectTank(tank.id)}
-                  className="group relative overflow-hidden border-[3px] border-black border-b-[6px] bg-gradient-to-b from-sky-300 via-sky-400 to-amber-400 px-7 sm:px-10 py-2 font-cartoon text-sm sm:text-base tracking-widest text-slate-950 uppercase shadow-[0_8px_22px_rgba(56,189,248,0.45)] transition hover:scale-105 hover:brightness-110 active:translate-y-1 active:border-b-2 cursor-pointer"
+                  className="garage-action-btn group relative overflow-hidden border-[3px] border-black border-b-[6px] bg-gradient-to-b from-sky-300 via-sky-400 to-amber-400 px-7 sm:px-10 py-2 font-cartoon text-sm sm:text-base tracking-widest text-slate-950 uppercase shadow-[0_8px_22px_rgba(56,189,248,0.45)] transition hover:scale-105 hover:brightness-110 active:translate-y-1 active:border-b-2 cursor-pointer"
                   style={{ transform: 'skewX(-14deg)' }}
                 >
                   <span className="relative z-10 inline-block" style={{ transform: 'skewX(14deg)' }}>
@@ -529,7 +529,7 @@ export default function TankersGarage({
               ) : canAffordBuy ? (
                 <button
                   onClick={handleBuyTank}
-                  className="buy-pulse group relative overflow-hidden border-[3px] border-black border-b-[6px] bg-gradient-to-b from-yellow-300 via-amber-400 to-orange-500 px-6 sm:px-9 py-2 font-cartoon text-sm sm:text-base tracking-wider text-slate-950 uppercase transition hover:scale-105 hover:brightness-110 active:translate-y-1 active:border-b-2 cursor-pointer"
+                  className="garage-action-btn buy-pulse group relative overflow-hidden border-[3px] border-black border-b-[6px] bg-gradient-to-b from-yellow-300 via-amber-400 to-orange-500 px-6 sm:px-9 py-2 font-cartoon text-sm sm:text-base tracking-wider text-slate-950 uppercase transition hover:scale-105 hover:brightness-110 active:translate-y-1 active:border-b-2 cursor-pointer"
                   style={{ transform: 'skewX(-14deg)' }}
                 >
                   <span
@@ -544,7 +544,7 @@ export default function TankersGarage({
               ) : (
                 <button
                   onClick={handleBuyTank}
-                  className={`relative overflow-hidden border-[3px] border-black border-b-[6px] ${
+                  className={`garage-action-btn relative overflow-hidden border-[3px] border-black border-b-[6px] ${
                     isFinalTank
                       ? 'bg-gradient-to-r from-purple-900 via-rose-800 to-amber-700'
                       : 'bg-gradient-to-b from-rose-700 via-red-800 to-amber-800'
@@ -567,7 +567,7 @@ export default function TankersGarage({
               {/* Glowing Dolby Beast TEST FIRE Button */}
               <button
                 onClick={handleTestFire}
-                className="group relative overflow-hidden border-[3px] border-black border-b-[5px] bg-gradient-to-b from-amber-300 via-orange-500 to-rose-600 px-3.5 sm:px-5 py-2 font-cartoon text-xs sm:text-sm tracking-wider text-white uppercase shadow-[0_0_18px_rgba(249,115,22,0.7),0_6px_14px_rgba(0,0,0,0.6)] transition hover:scale-105 hover:brightness-110 active:translate-y-1 active:border-b-0 cursor-pointer"
+                className="garage-action-btn group relative overflow-hidden border-[3px] border-black border-b-[5px] bg-gradient-to-b from-amber-300 via-orange-500 to-rose-600 px-3.5 sm:px-5 py-2 font-cartoon text-xs sm:text-sm tracking-wider text-white uppercase shadow-[0_0_18px_rgba(249,115,22,0.7),0_6px_14px_rgba(0,0,0,0.6)] transition hover:scale-105 hover:brightness-110 active:translate-y-1 active:border-b-0 cursor-pointer"
                 style={{ transform: 'skewX(-14deg)' }}
               >
                 <span
@@ -584,7 +584,7 @@ export default function TankersGarage({
         </section>
 
         {/* RIGHT 38%: CHUNKY CARTOON COMIC ARCADE PANEL */}
-        <aside className="relative flex w-[38%] flex-col justify-center rounded-2xl border-[3px] border-black border-b-[8px] border-b-black/85 bg-[#1e293b]/95 px-3.5 pt-6 pb-3 sm:px-5 sm:pt-7 sm:pb-4.5 shadow-[inset_0_2px_0_rgba(255,255,255,0.2),0_18px_36px_rgba(0,0,0,0.68)]">
+        <aside className="garage-panel relative flex w-[38%] flex-col justify-center rounded-2xl border-[3px] border-black border-b-[8px] border-b-black/85 bg-[#1e293b]/95 px-3.5 pt-6 pb-3 sm:px-5 sm:pt-7 sm:pb-4.5 shadow-[inset_0_2px_0_rgba(255,255,255,0.2),0_18px_36px_rgba(0,0,0,0.68)]">
           {/* Overlapping Skewed Ribbon Header */}
           <div
             key={`ribbon-${tank.id}`}
@@ -623,14 +623,14 @@ export default function TankersGarage({
 
           {/* Title, tagline & perks */}
           <div key={tank.id} className="stat-reveal">
-            <h2 className="font-cartoon text-xl sm:text-2xl md:text-3xl tracking-wide text-white uppercase leading-none text-arcade-title">
+            <h2 className="garage-title font-cartoon text-xl sm:text-2xl md:text-3xl tracking-wide text-white uppercase leading-none text-arcade-title">
               {tank.name}
             </h2>
-            <p className="mt-1 mb-2 text-[10px] sm:text-xs font-semibold text-sky-100/90 leading-snug">
+            <p className="garage-tagline mt-1 mb-2 text-[10px] sm:text-xs font-semibold text-sky-100/90 leading-snug">
               {tank.tagline} • <span className="text-amber-300">Cmdr. {tank.commander}</span>
             </p>
 
-            <div className="mb-2 flex flex-wrap gap-1">
+            <div className="garage-perks mb-2 flex flex-wrap gap-1">
               {(tank.perks || []).map((perk) => (
                 <span
                   key={perk}
@@ -646,7 +646,7 @@ export default function TankersGarage({
           <div className="mb-1.5 sm:mb-2 h-[3px] w-full rounded-full bg-black/55 shadow-[0_1px_0_rgba(255,255,255,0.14)]" />
 
           {/* Chunky Glossy Arcade Stat Bars */}
-          <div className="flex flex-col gap-1 sm:gap-1.5">
+          <div className="garage-stats flex flex-col gap-1 sm:gap-1.5">
             {statRows.map((stat) => (
               <StatBar key={stat.label} label={stat.label} stat={stat} />
             ))}
@@ -668,7 +668,7 @@ function StatBar({ label, stat }) {
           <span className="text-white/80">/{stat.max}{stat.unit || ''}</span>
         </span>
       </div>
-      <div className="relative h-3 sm:h-4 w-full overflow-hidden rounded-full border-2 border-black bg-slate-950/90 shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)]">
+      <div className="garage-stat-track relative h-3 sm:h-4 w-full overflow-hidden rounded-full border-2 border-black bg-slate-950/90 shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)]">
         <div
           className={`relative h-full rounded-full bg-gradient-to-r ${stat.color} transition-all duration-500 ease-out overflow-hidden`}
           style={{ width: `${pct}%` }}
