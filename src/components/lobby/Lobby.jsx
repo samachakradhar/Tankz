@@ -82,6 +82,7 @@ export default function Lobby({
   onOpenMissiles,
   onOpenSettings,
   onStartBattle,
+  onPrefetch,
 }) {
   const fxCanvasRef = useRef(null);
   const tankCanvasRef = useRef(null);
@@ -621,6 +622,9 @@ export default function Lobby({
       <aside className="lobby-safe-left lobby-nav-stack absolute top-1/2 z-20 flex -translate-y-1/2 flex-col items-stretch gap-3.5 sm:gap-5">
         <button
           onClick={onOpenStages}
+          onPointerEnter={() => onPrefetch?.('stages')}
+          onPointerDown={() => onPrefetch?.('stages')}
+          onFocus={() => onPrefetch?.('stages')}
           className="lobby-nav-btn group relative overflow-hidden border-2 border-black border-b-[5px] ring-2 ring-inset ring-sky-400 bg-slate-900 py-2.5 sm:py-3.5 text-center shadow-[0_8px_20px_rgba(0,0,0,0.65)] transition hover:translate-x-1 hover:brightness-110 active:translate-y-1 active:border-b-2 cursor-pointer"
           style={{ transform: 'skewX(-14deg)' }}
         >
@@ -649,6 +653,9 @@ export default function Lobby({
 
         <button
           onClick={onOpenGarage}
+          onPointerEnter={() => onPrefetch?.('garage')}
+          onPointerDown={() => onPrefetch?.('garage')}
+          onFocus={() => onPrefetch?.('garage')}
           aria-label="Tankers — 5 Tanks • Upgrade"
           className="lobby-tankers-btn group relative flex items-center justify-center overflow-visible bg-transparent border-0 p-0 transition hover:translate-x-1 hover:brightness-110 active:translate-y-1 cursor-pointer"
         >
@@ -671,6 +678,9 @@ export default function Lobby({
         {/* Dashing MISSILES Loadout Button — Exact same shape, size, ring & centered layout as Stages! */}
         <button
           onClick={onOpenMissiles}
+          onPointerEnter={() => onPrefetch?.('missiles')}
+          onPointerDown={() => onPrefetch?.('missiles')}
+          onFocus={() => onPrefetch?.('missiles')}
           className="lobby-nav-btn group relative overflow-hidden border-2 border-black border-b-[5px] ring-2 ring-inset ring-orange-400 bg-slate-900 py-2.5 sm:py-3.5 text-center shadow-[0_8px_20px_rgba(0,0,0,0.65)] transition hover:translate-x-1 hover:brightness-110 active:translate-y-1 active:border-b-2 cursor-pointer"
           style={{ transform: 'skewX(-14deg)' }}
         >
@@ -701,6 +711,9 @@ export default function Lobby({
       {/* BOTTOM-RIGHT HERO BATTLE PARALLELOGRAM BUTTON */}
       <button
         onClick={onStartBattle}
+        onPointerEnter={() => onPrefetch?.('game')}
+        onPointerDown={() => onPrefetch?.('game')}
+        onFocus={() => onPrefetch?.('game')}
         className="lobby-safe-br lobby-battle-btn group absolute z-20 overflow-hidden border-2 border-black border-b-[6px] bg-gradient-to-b from-yellow-300 via-amber-400 to-orange-600 py-3 sm:py-4 text-center shadow-[0_10px_28px_rgba(0,0,0,0.65)] transition hover:scale-105 hover:brightness-110 active:translate-y-1 active:border-b-2 cursor-pointer"
         style={{ transform: 'skewX(-14deg)' }}
       >

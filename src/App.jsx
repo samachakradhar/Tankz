@@ -10,10 +10,16 @@ import {
   isIOSDevice,
 } from './utils/mobileFullscreen';
 
-const StagesScreen = lazy(() => import('./components/lobby/StagesScreen'));
-const TankersGarage = lazy(() => import('./components/lobby/TankersGarage'));
-const MissilesPage = lazy(() => import('./components/lobby/MissilesPage'));
-const GameCanvas = lazy(() => import('./components/game/GameCanvas'));
+const loadStagesScreen = () => import('./components/lobby/StagesScreen');
+const loadTankersGarage = () => import('./components/lobby/TankersGarage');
+const loadMissilesPage = () => import('./components/lobby/MissilesPage');
+const loadGameCanvas = () => import('./components/game/GameCanvas');
+
+const StagesScreen = lazy(loadStagesScreen);
+const TankersGarage = lazy(loadTankersGarage);
+const MissilesPage = lazy(loadMissilesPage);
+const GameCanvas = lazy(loadGameCanvas);
+import { preloadMissilesAssets, preloadTankersAssets } from './utils/assetPreloader';
 import {
   DEFAULT_EQUIPPED_MISSILES,
   DEFAULT_UNLOCKED_MISSILES,
@@ -205,6 +211,51 @@ export default function App() {
       soundManager.startLobbyMusic();
     }
   }, [screen]);
+
+  // Warm lazy UI chunks & Tankers/Missiles images in idle time right after entering the Lobby
+  // so opening Tankers or Missiles is instantaneous on both laptop and mobile.
+  useEffect(() => {
+    if (screen !== 'lobby') return undefined;
+    let cancelled = false;
+    const warm = () => {
+      if (cancelled) return;
+      loadTankersGarage().catch(() => {});
+      loadMissilesPage().catch(() => {});
+      loadStagesScreen().catch(() => {});
+      preloadTankersAssets(progress.selectedTank);
+      preloadMissilesAssets();
+    };
+    let idleId = 0;
+    let timerId = 0;
+    if (typeof window.requestIdleCallback === 'function') {
+      idleId = window.requestIdleCallback(warm, { timeout: 900 });
+    } else {
+      timerId = window.setTimeout(warm, 120);
+    }
+    return () => {
+      cancelled = true;
+      if (idleId && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timerId) window.clearTimeout(timerId);
+    };
+  }, [screen, progress.selectedTank]);
+
+  const handlePrefetchScreen = useCallback(
+    (target) => {
+      if (target === 'stages') loadStagesScreen().catch(() => {});
+      else if (target === 'garage') {
+        loadTankersGarage().catch(() => {});
+        preloadTankersAssets(progress.selectedTank);
+      } else if (target === 'missiles') {
+        loadMissilesPage().catch(() => {});
+        preloadMissilesAssets();
+      } else if (target === 'game') {
+        loadGameCanvas().catch(() => {});
+      }
+    },
+    [progress.selectedTank]
+  );
 
   const handleEnterLobby = useCallback((name) => {
     setPlayerName(name);
@@ -460,6 +511,7 @@ export default function App() {
             }}
             onOpenSettings={() => handleOpenModal('settings')}
             onStartBattle={() => handleLaunchBattle()}
+            onPrefetch={handlePrefetchScreen}
           />
 
           {modal === 'settings' && (

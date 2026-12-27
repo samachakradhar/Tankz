@@ -165,21 +165,44 @@
   }
 }
 
-/* Heavy rolling/braking entrance on tank switch (anchored at bottom treads) */
-@keyframes tankBrakeRight {
+/* Crisp initial arrival when opening Tankers Garage (always immediately visible!) */
+@keyframes tankSettleIn {
   0% {
-    opacity: 0;
-    transform: translateX(100px) rotate(0deg);
+    opacity: 0.72;
+    transform: translateY(6px) scale(0.97);
   }
 
-  58% {
+  100% {
     opacity: 1;
-    transform: translateX(-6px) rotate(-3.2deg);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bgCrossfadeIn {
+  0% {
+    opacity: 0;
+  }
+
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Heavy rolling/braking entrance on tank switch (anchored at bottom treads, always visible!) */
+@keyframes tankBrakeRight {
+  0% {
+    opacity: 0.45;
+    transform: translateX(64px) rotate(0deg);
+  }
+
+  56% {
+    opacity: 1;
+    transform: translateX(-5px) rotate(-2.4deg);
   }
 
   78% {
     opacity: 1;
-    transform: translateX(2px) rotate(2deg);
+    transform: translateX(2px) rotate(1.4deg);
   }
 
   100% {
@@ -190,18 +213,18 @@
 
 @keyframes tankBrakeLeft {
   0% {
-    opacity: 0;
-    transform: translateX(-100px) rotate(0deg);
+    opacity: 0.45;
+    transform: translateX(-64px) rotate(0deg);
   }
 
-  58% {
+  56% {
     opacity: 1;
-    transform: translateX(6px) rotate(3.2deg);
+    transform: translateX(5px) rotate(2.4deg);
   }
 
   78% {
     opacity: 1;
-    transform: translateX(-2px) rotate(-2deg);
+    transform: translateX(-2px) rotate(-1.4deg);
   }
 
   100% {

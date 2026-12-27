@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tkp-games-v44';
+const CACHE_NAME = 'tkp-games-v45';
 // Lean mobile-first precache (<1 MB): app shell, icons, lobby, starter tank, Stage 1 & shield dome.
 // All remaining stages, bosses, craters, infantry & cards lazy-cache on first visit!
 const PRECACHE_URLS = [
@@ -81,18 +81,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // For /assets/ images: cache-first lazy caching with silent background refresh on miss!
+  // For /assets/ images: true cache-first so repeat visits to Tankers/Missiles/Stages are instant!
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
           if (response && response.status === 200) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }
           return response;
-        })
-        .catch(() => caches.match(request))
+        });
+      })
     );
     return;
   }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Flame, Lock, ShieldCheck, Unlock } from 'lucide-react';
 import { MISSILES, TANKS, getMainStageCompletion, getTankStats } from '../../data/gameData';
+import { preloadTankersAssets } from '../../utils/assetPreloader';
 import { soundManager } from '../../utils/soundManager';
 import { beastAudio } from '../../audio/BeastAudio';
 import CannonLaunchFX from '../game/CannonLaunchFX';
@@ -25,6 +26,7 @@ export default function TankersGarage({
     TANKS.findIndex((t) => t.id === progress.selectedTank)
   );
   const [index, setIndex] = useState(initialIndex);
+  const [prevIndex, setPrevIndex] = useState(null);
   const [direction, setDirection] = useState(1); // 1 = next (from right), -1 = prev (from left)
   const [swapNonce, setSwapNonce] = useState(0);
   const [isShaking, setIsShaking] = useState(false);
@@ -46,6 +48,11 @@ export default function TankersGarage({
   const sparkTimerRef = useRef(null);
   const spendTimerRef = useRef(null);
   const unlockAnimTimerRef = useRef(null);
+  const bgTimerRef = useRef(null);
+
+  useEffect(() => {
+    preloadTankersAssets(progress.selectedTank);
+  }, [progress.selectedTank]);
 
   useEffect(() => () => {
     window.clearTimeout(toastTimerRef.current);
@@ -53,6 +60,7 @@ export default function TankersGarage({
     window.clearTimeout(sparkTimerRef.current);
     window.clearTimeout(spendTimerRef.current);
     window.clearTimeout(unlockAnimTimerRef.current);
+    window.clearTimeout(bgTimerRef.current);
   }, []);
 
   useEffect(() => {
@@ -146,11 +154,11 @@ export default function TankersGarage({
       setIsShaking(true);
       setShowDust(true);
       setShowCue(true);
-    }, swapNonce === 0 ? 120 : 280);
+    }, swapNonce === 0 ? 70 : 180);
 
-    const shakeEnd = window.setTimeout(() => setIsShaking(false), swapNonce === 0 ? 340 : 500);
-    const dustEnd = window.setTimeout(() => setShowDust(false), swapNonce === 0 ? 680 : 840);
-    const cueEnd = window.setTimeout(() => setShowCue(false), swapNonce === 0 ? 1850 : 2000);
+    const shakeEnd = window.setTimeout(() => setIsShaking(false), swapNonce === 0 ? 280 : 380);
+    const dustEnd = window.setTimeout(() => setShowDust(false), swapNonce === 0 ? 580 : 700);
+    const cueEnd = window.setTimeout(() => setShowCue(false), swapNonce === 0 ? 1650 : 1800);
 
     return () => {
       clearTimeout(haltTimer);
@@ -160,18 +168,22 @@ export default function TankersGarage({
     };
   }, [tank.id, swapNonce]);
 
-  const handlePrev = () => {
+  const switchTank = (nextIndex, dir) => {
     soundManager.playClick();
-    setDirection(-1);
+    setPrevIndex(safeIndex);
+    setDirection(dir);
     setSwapNonce((n) => n + 1);
-    setIndex((prev) => (prev === 0 ? TANKS.length - 1 : prev - 1));
+    setIndex(nextIndex);
+    window.clearTimeout(bgTimerRef.current);
+    bgTimerRef.current = window.setTimeout(() => setPrevIndex(null), 320);
+  };
+
+  const handlePrev = () => {
+    switchTank(safeIndex === 0 ? TANKS.length - 1 : safeIndex - 1, -1);
   };
 
   const handleNext = () => {
-    soundManager.playClick();
-    setDirection(1);
-    setSwapNonce((n) => n + 1);
-    setIndex((prev) => (prev === TANKS.length - 1 ? 0 : prev + 1));
+    switchTank(safeIndex === TANKS.length - 1 ? 0 : safeIndex + 1, 1);
   };
 
   const statRows = [
@@ -229,27 +241,41 @@ export default function TankersGarage({
       {/* Physical Canvas2D Missile Launch Layer directly from the top cannon pipe */}
       <CannonLaunchFX ref={launchFxRef} />
 
-      {/* DEDICATED FULL-SCREEN BLURRED BACKGROUND LAYER (Smooth 500ms Crossfade) */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        {TANKS.map((t, i) => (
-          <img
-            key={t.id}
-            src={t.bgImage}
-            alt=""
-            aria-hidden="true"
-            className={`absolute inset-0 h-full w-full object-cover blur-[5px] scale-105 brightness-75 contrast-95 transition-opacity duration-500 ease-in-out ${
-              i === safeIndex ? 'opacity-100' : 'opacity-0'
-            }`}
-          />
-        ))}
-        <div className="absolute inset-0 bg-slate-950/35" />
+      {/* DEDICATED FULL-SCREEN BLURRED BACKGROUND LAYER (Active + outgoing only, GPU-isolated!) */}
+      <div
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+        style={{ contain: 'strict' }}
+      >
+        {TANKS.map((t, i) => {
+          if (i !== safeIndex && i !== prevIndex) return null;
+          const isActive = i === safeIndex;
+          return (
+            <img
+              key={t.id}
+              src={t.bgImage}
+              alt=""
+              aria-hidden="true"
+              loading="eager"
+              decoding="async"
+              fetchPriority={isActive ? 'high' : 'low'}
+              className={`absolute inset-0 h-full w-full object-cover blur-[3px] scale-105 brightness-75 contrast-95 transform-gpu will-change-[opacity] ${
+                isActive
+                  ? swapNonce > 0
+                    ? 'z-[1] bg-crossfade-in'
+                    : 'z-[1] opacity-100'
+                  : 'z-0 opacity-100'
+              }`}
+            />
+          );
+        })}
+        <div className="absolute inset-0 z-[2] bg-slate-950/35" />
         <div
-          className="absolute inset-0 transition-all duration-500"
+          className="absolute inset-0 z-[2] transition-colors duration-300"
           style={{
             background: `radial-gradient(circle at 30% 56%, ${tank.palette.glow}, transparent 58%)`,
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-slate-950/45" />
+        <div className="absolute inset-0 z-[2] bg-gradient-to-t from-slate-950/65 via-transparent to-slate-950/45" />
       </div>
 
       {/* TOP BAR */}
@@ -294,7 +320,7 @@ export default function TankersGarage({
               </span>
             )}
           </div>
-          <div className="rounded-lg bg-slate-950/65 px-2 py-1 text-xs font-display tracking-widest text-slate-200 tabular-nums backdrop-blur-xs">
+          <div className="rounded-lg bg-slate-950/80 px-2 py-1 text-xs font-display tracking-widest text-slate-200 tabular-nums">
             {safeIndex + 1} / {TANKS.length}
           </div>
         </div>
@@ -392,8 +418,12 @@ export default function TankersGarage({
             {/* Heavy Rolling / Braking Tank Entrance Wrapper */}
             <div
               key={`${tank.id}-${swapNonce}`}
-              className={`relative z-10 flex w-full items-end justify-center mb-3 sm:mb-4 ${
-                direction >= 0 ? 'tank-brake-right' : 'tank-brake-left'
+              className={`relative z-10 flex w-full items-end justify-center mb-3 sm:mb-4 will-change-transform ${
+                swapNonce === 0
+                  ? 'tank-settle-in'
+                  : direction >= 0
+                  ? 'tank-brake-right'
+                  : 'tank-brake-left'
               }`}
             >
               <div
@@ -419,7 +449,11 @@ export default function TankersGarage({
                     ref={tankImgRef}
                     src={tank.image}
                     alt={tank.name}
-                    className={`garage-tank-img relative z-10 h-[56vh] sm:h-[64vh] lg:h-[70vh] max-h-[470px] w-auto max-w-[90%] object-contain object-bottom drop-shadow-[0_14px_20px_rgba(0,0,0,0.85)] transition-[filter] duration-500 ${
+                    loading="eager"
+                    decoding="async"
+                    fetchPriority="high"
+                    draggable={false}
+                    className={`garage-tank-img relative z-10 h-[56vh] sm:h-[64vh] lg:h-[70vh] max-h-[470px] w-auto max-w-[90%] object-contain object-bottom drop-shadow-[0_14px_20px_rgba(0,0,0,0.85)] transition-[filter] duration-200 ${
                       !isOwned ? 'brightness-[0.68] saturate-[0.72]' : 'brightness-100 saturate-100'
                     }`}
                   />
@@ -670,7 +704,7 @@ function StatBar({ label, stat }) {
       </div>
       <div className="garage-stat-track relative h-3 sm:h-4 w-full overflow-hidden rounded-full border-2 border-black bg-slate-950/90 shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)]">
         <div
-          className={`relative h-full rounded-full bg-gradient-to-r ${stat.color} transition-all duration-500 ease-out overflow-hidden`}
+          className={`relative h-full rounded-full bg-gradient-to-r ${stat.color} transition-[width] duration-300 ease-out overflow-hidden`}
           style={{ width: `${pct}%` }}
         >
           <div className="pointer-events-none absolute top-[2px] left-1 right-1 h-[35%] rounded-full bg-white/30" />

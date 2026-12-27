@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Flame, Lock } from 'lucide-react';
 import GoldCoin from '../ui/GoldCoin';
 import { MAX_EQUIPPED_MISSILES, MISSILES } from '../../data/gameData';
+import { preloadMissilesAssets } from '../../utils/assetPreloader';
 import { soundManager } from '../../utils/soundManager';
 import { beastAudio, triggerHapticBlast } from '../../audio/BeastAudio';
 
@@ -22,6 +23,10 @@ export default function MissilesPage({
   const shakeTimerRef = useRef(null);
   const burstTimerRef = useRef(null);
   const spendTimerRef = useRef(null);
+
+  useEffect(() => {
+    preloadMissilesAssets();
+  }, []);
 
   useEffect(() => () => {
     window.clearTimeout(sparkTimerRef.current);
@@ -220,13 +225,18 @@ export default function MissilesPage({
 
   return (
     <div className="relative flex h-dvh w-screen flex-col overflow-hidden bg-slate-950 text-white select-none safe-pad">
-      {/* Softly blurred hangar background */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      {/* Softly blurred hangar background (GPU-isolated so laptop 1080p compositing stays 60 FPS) */}
+      <div
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+        style={{ contain: 'strict' }}
+      >
         <img
           src="/assets/lobby-hangar.webp"
           alt=""
           aria-hidden="true"
-          className="h-full w-full object-cover blur-[6px] scale-105 brightness-60"
+          loading="eager"
+          decoding="async"
+          className="h-full w-full object-cover blur-[3px] scale-105 brightness-60 transform-gpu"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-slate-950/60 via-transparent to-slate-950/70" />
       </div>
@@ -301,7 +311,7 @@ export default function MissilesPage({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerLeave={handlePointerUp}
-          className="missile-scroll scroll-smooth snap-x snap-mandatory flex w-full items-center gap-4 sm:gap-6 px-5 sm:px-10 py-6 cursor-grab active:cursor-grabbing"
+          className="missile-scroll snap-x snap-proximity flex w-full items-center gap-4 sm:gap-6 px-5 sm:px-10 py-6 cursor-grab active:cursor-grabbing"
         >
           {MISSILES.map((m, idx) => {
             const isUnlocked = m.cost === 0 || unlockedIds.includes(m.id);
@@ -331,16 +341,19 @@ export default function MissilesPage({
                   }`}
                 >
                   {/* Full-bleed edge-to-edge explosive card illustration */}
-                  <div className={`absolute inset-0 overflow-hidden rounded-[20px] bg-gradient-to-b ${m.cardAccent}`}>
+                  <div className={`absolute inset-0 overflow-hidden rounded-[20px] bg-slate-900 bg-gradient-to-b ${m.cardAccent}`}>
                     {m.cardArt && !isBroken ? (
                       <img
                         src={m.cardArt}
                         alt={m.name}
+                        loading="eager"
+                        decoding="async"
+                        fetchPriority={idx < 6 ? 'high' : 'auto'}
                         draggable={false}
                         onError={() =>
                           setBrokenIds((prev) => ({ ...prev, [m.id]: true }))
                         }
-                        className={`absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-110 ${
+                        className={`absolute inset-0 h-full w-full object-cover object-center transition-transform duration-200 group-hover:scale-110 ${
                           !isUnlocked ? 'brightness-[0.68] saturate-[0.72]' : ''
                         }`}
                       />
@@ -433,6 +446,8 @@ export default function MissilesPage({
                           <img
                             src={m.image}
                             alt={m.name}
+                            loading="eager"
+                            decoding="async"
                             draggable={false}
                             onError={() =>
                               setBrokenIds((prev) => ({ ...prev, [m.id]: true }))
