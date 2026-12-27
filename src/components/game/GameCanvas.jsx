@@ -2419,18 +2419,19 @@ export default function GameCanvas({
       const rawDt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
       lastNow = now;
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const rawW = canvas.clientWidth;
       const rawH = canvas.clientHeight;
+      // True responsive mobile camera zoom-out + 1.0x DPR cap on compact mobile:
+      // - Desktop / laptop (>= 1024x520) keeps exact 1.0x scale & up to 1.5x DPR.
+      // - Mobile landscape (even with Chrome's top URL bar open) caps DPR at 1.0
+      //   (cuts GPU fill work by 2.25x for fast smooth motion!) and zooms out
+      //   so ~1320px+ of wide battlefield and ~640px+ of sky/hills fit on screen!
+      const isCompactMobile = rawW < 1024 || rawH < 520;
+      const dpr = Math.min(window.devicePixelRatio || 1, isCompactMobile ? 1 : 1.5);
       if (rawW > 0 && rawH > 0 && (canvas.width !== Math.round(rawW * dpr) || canvas.height !== Math.round(rawH * dpr))) {
         canvas.width = Math.round(rawW * dpr);
         canvas.height = Math.round(rawH * dpr);
       }
-      // True responsive mobile camera zoom-out:
-      // - Desktop / laptop (>= 1024x520) keeps exact 1.0x scale (zero change!).
-      // - Mobile landscape (even with Chrome's top URL bar open) zooms out smoothly
-      //   so ~1320px+ of wide battlefield and ~640px+ of vertical sky/hills fit on screen!
-      const isCompactMobile = rawW < 1024 || rawH < 520;
       const targetMinW = isCompactMobile ? 1320 : rawW;
       const targetMinH = isCompactMobile ? 640 : rawH;
       const viewScale = Math.max(0.45, Math.min(1, rawW / targetMinW, rawH / targetMinH));
@@ -4860,17 +4861,19 @@ export default function GameCanvas({
         } // End hit-stop pause guard
         }; // End runSimStep
 
-        g.simAcc = Math.min(0.036, (g.simAcc || 0) + rawDt);
+        // Fixed-timestep 60Hz accumulator — allow up to 3 sub-steps (0.05s) so phones
+        // running at 20–30 FPS stay at full 1.0x real-time speed instead of slow motion!
+        g.simAcc = Math.min(0.05, (g.simAcc || 0) + rawDt);
         let simSubSteps = 0;
-        while (g.simAcc >= FIXED_DT && simSubSteps < 2) {
+        while (g.simAcc >= FIXED_DT && simSubSteps < 3) {
           runSimStep(FIXED_DT);
           g.simAcc -= FIXED_DT;
           simSubSteps++;
         }
 
-        // Throttled HUD update (12Hz keeps React super crisp & zero frame drops)
+        // Throttled HUD update (12Hz desktop / 8Hz mobile keeps React off the hot frame path)
         g.uiSyncTimer += rawDt;
-        if (g.uiSyncTimer >= 0.08) {
+        if (g.uiSyncTimer >= (isCompactMobile ? 0.12 : 0.08)) {
           g.uiSyncTimer = 0;
           setCooldownsUi({ ...g.cooldowns });
           setActiveDomeUi({
@@ -7067,7 +7070,7 @@ export default function GameCanvas({
       {/* ========== BOTTOM-ROW TACTICAL CONTROL HARDWARE (Exact Stage-Matched Buttons & Colors) ========== */}
       <div className="hud-safe-bottom pointer-events-none fixed bottom-0 left-0 right-0 z-20 flex items-end justify-between gap-1.5 sm:gap-3">
         {/* BOTTOM-LEFT: Stage-Matched Metallic Tread Pedals + Fuel/Boost Gauge */}
-        <div className="pointer-events-auto flex flex-col gap-1 shrink-0">
+        <div className="hud-controls-left pointer-events-auto flex flex-col gap-1 shrink-0">
           <div className={`hud-panel ${hudTheme.panelClass} rounded-lg px-2 py-1 flex items-center gap-1.5`}>
             <div className="flex flex-col leading-none">
               <span className={`font-display text-[8px] sm:text-[9px] tracking-wider ${hudTheme.accentText}`}>DRIVE</span>
@@ -7207,7 +7210,7 @@ export default function GameCanvas({
         </div>
 
         {/* BOTTOM-RIGHT: Ballistic Aim Rotary Dial (desktop only), Radar Sweep & Glowing Stage-Matched FIRE Trigger */}
-        <div className="pointer-events-auto flex items-end gap-1.5 sm:gap-2 shrink-0">
+        <div className="hud-controls-right pointer-events-auto flex items-end gap-1.5 sm:gap-2 shrink-0">
           <div className="desktop-only-aim flex flex-col items-center gap-1">
             <div className={`hidden sm:flex relative w-11 h-11 rounded-full bg-slate-950/90 border-2 ${hudTheme.radarRing} overflow-hidden items-center justify-center shadow-lg`}>
               <div className="radar-sweep-cone absolute inset-0 rounded-full" />

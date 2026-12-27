@@ -23,39 +23,45 @@ export default function ShieldButton({
     imgRef.current = img;
     let rafId = 0;
     const start = performance.now();
+    let lastDraw = 0;
 
     const draw = (now) => {
       if (document.hidden) {
         rafId = 0;
         return;
       }
-      const canvas = canvasRef.current;
-      const sheet = imgRef.current;
-      if (canvas && sheet && sheet.complete && sheet.naturalWidth > 0) {
-        const ctx = canvas.getContext('2d');
-        const w = canvas.width;
-        const h = canvas.height;
-        ctx.clearRect(0, 0, w, h);
+      // Sprite animation runs at 3.2–7.5 FPS, so throttle redraws to ~12.5 FPS
+      // to keep mobile GPU/CPU free for silky 60 FPS gameplay!
+      if (now - lastDraw >= 80) {
+        lastDraw = now;
+        const canvas = canvasRef.current;
+        const sheet = imgRef.current;
+        if (canvas && sheet && sheet.complete && sheet.naturalWidth > 0) {
+          const ctx = canvas.getContext('2d');
+          const w = canvas.width;
+          const h = canvas.height;
+          ctx.clearRect(0, 0, w, h);
 
-        const { isActive: act, isReady: rdy } = stateRef.current;
-        const elapsed = (now - start) / 1000;
-        const seq = act ? ACTIVE_FRAMES : READY_FRAMES;
-        const fps = act ? 7.5 : 3.2;
-        const fIdx = rdy || act ? seq[Math.floor(elapsed * fps) % seq.length] : 14;
-        const col = fIdx % 4;
-        const row = Math.floor(fIdx / 4);
-        const sw = sheet.naturalWidth / 4;
-        const sh = sheet.naturalHeight / 4;
+          const { isActive: act, isReady: rdy } = stateRef.current;
+          const elapsed = (now - start) / 1000;
+          const seq = act ? ACTIVE_FRAMES : READY_FRAMES;
+          const fps = act ? 7.5 : 3.2;
+          const fIdx = rdy || act ? seq[Math.floor(elapsed * fps) % seq.length] : 14;
+          const col = fIdx % 4;
+          const row = Math.floor(fIdx / 4);
+          const sw = sheet.naturalWidth / 4;
+          const sh = sheet.naturalHeight / 4;
 
-        ctx.save();
-        ctx.globalAlpha = act ? 1 : rdy ? 0.96 : 0.34;
-        // Center dome tightly inside the circular button lens
-        const drawW = w * 1.1;
-        const drawH = drawW * (sh / sw);
-        const dx = (w - drawW) / 2;
-        const dy = (h - drawH) / 2 + h * 0.03;
-        ctx.drawImage(sheet, col * sw, row * sh, sw, sh, dx, dy, drawW, drawH);
-        ctx.restore();
+          ctx.save();
+          ctx.globalAlpha = act ? 1 : rdy ? 0.96 : 0.34;
+          // Center dome tightly inside the circular button lens
+          const drawW = w * 1.1;
+          const drawH = drawW * (sh / sw);
+          const dx = (w - drawW) / 2;
+          const dy = (h - drawH) / 2 + h * 0.03;
+          ctx.drawImage(sheet, col * sw, row * sh, sw, sh, dx, dy, drawW, drawH);
+          ctx.restore();
+        }
       }
       rafId = requestAnimationFrame(draw);
     };
