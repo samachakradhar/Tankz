@@ -1,7 +1,7 @@
 {
   "name": "tkp-games",
   "version": "1.0.0",
-  "description": "",
+  "description": "Tankz (made by chakri) — explosive 2D side-scrolling arcade tank warfare with 5 upgradeable tankers, elemental missiles, energy shields, and the Final Mega-Boss Fortress.",
   "main": "index.js",
   "type": "module",
   "scripts": {
