@@ -7089,7 +7089,7 @@ export default function GameCanvas({
             </div>
           </div>
 
-          <div className="flex items-end gap-1.5 sm:gap-2">
+          <div className="hud-pedals-row flex items-end gap-1.5 sm:gap-2">
             <button
               onPointerDown={(e) => {
                 e.currentTarget.setPointerCapture?.(e.pointerId);
