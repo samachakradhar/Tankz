@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Flame, Pause, Play, Skull, Star } from 'lucide-react';
+import { Flame, Maximize2, Pause, Play, Skull, Star } from 'lucide-react';
+import {
+  enterLandscapeFullscreen,
+  isFullscreenActive,
+  subscribeFullscreen,
+} from '../../utils/mobileFullscreen';
 
 function useTrailAndHit(currentVal, maxVal) {
   const pct = Math.max(0, Math.min(100, (currentVal / Math.max(1, maxVal)) * 100));
@@ -46,7 +51,7 @@ function ShieldCrest({ side, spriteSrc, name, tier, onClick, title }) {
       onContextMenu={onClick ? (e) => e.preventDefault() : undefined}
       title={title}
       aria-label={title}
-      className={`relative z-20 shrink-0 w-[56px] h-[62px] sm:w-[74px] sm:h-[82px] lg:w-[86px] lg:h-[94px] flex items-center justify-center ${
+      className={`hud-shield-crest relative z-20 shrink-0 w-[56px] h-[62px] sm:w-[74px] sm:h-[82px] lg:w-[86px] lg:h-[94px] flex items-center justify-center ${
         onClick ? 'pointer-events-auto cursor-pointer transition-transform active:scale-95 hover:scale-[1.04]' : 'pointer-events-none'
       }`}
     >
@@ -160,6 +165,8 @@ export default function BattleHealthHUD({
 }) {
   const playerTrack = useTrailAndHit(hud.hp, hud.maxHp);
   const enemyTrack = useTrailAndHit(villainHp, villainMaxHp);
+  const [isFullscreen, setIsFullscreen] = useState(() => isFullscreenActive());
+  useEffect(() => subscribeFullscreen(setIsFullscreen), []);
   const shieldPct = Math.max(0, Math.min(100, hud.shieldPct || 0));
   const shieldSegments = 5;
   const readyPct = Math.max(0, Math.min(100, Math.round(reloadReadyPct ?? 100)));
@@ -207,7 +214,7 @@ export default function BattleHealthHUD({
 
           {/* Main Slanted Segmented Cyan-Aqua HP Bar */}
           <div
-            className="relative h-[16px] sm:h-[22px] lg:h-[26px] w-full bg-gradient-to-r from-sky-300 via-cyan-200 to-sky-400 p-[2px] sm:p-[2.5px] shadow-[0_3px_10px_rgba(14,165,233,0.45)]"
+            className="hud-hp-bar relative h-[16px] sm:h-[22px] lg:h-[26px] w-full bg-gradient-to-r from-sky-300 via-cyan-200 to-sky-400 p-[2px] sm:p-[2.5px] shadow-[0_3px_10px_rgba(14,165,233,0.45)]"
             style={{ clipPath: 'polygon(0 0, 100% 0, 96% 100%, 0 100%)' }}
           >
             <div
@@ -318,19 +325,33 @@ export default function BattleHealthHUD({
           </div>
         </div>
 
-        {/* Centered Pause / Resume Button directly under the middle distance bar */}
-        <button
-          onClick={onTogglePause}
-          onContextMenu={(e) => e.preventDefault()}
-          aria-label={phase === 'paused' ? 'Resume' : 'Pause'}
-          className="pointer-events-auto relative z-30 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border-2 border-amber-300/90 bg-slate-950/92 text-amber-200 shadow-[0_4px_12px_rgba(0,0,0,0.75)] transition active:scale-90 hover:brightness-110 shrink-0 cursor-pointer"
-        >
-          {phase === 'paused' ? (
-            <Play className="h-3.5 w-3.5 sm:h-4 sm:w-4 translate-x-[1px]" strokeWidth={2.8} />
-          ) : (
-            <Pause className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={2.8} />
+        {/* Centered Pause / Resume Button (+ 1-tap Fullscreen on mobile when browser bar is visible) */}
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={onTogglePause}
+            onContextMenu={(e) => e.preventDefault()}
+            aria-label={phase === 'paused' ? 'Resume' : 'Pause'}
+            className="hud-center-btn pointer-events-auto relative z-30 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border-2 border-amber-300/90 bg-slate-950/92 text-amber-200 shadow-[0_4px_12px_rgba(0,0,0,0.75)] transition active:scale-90 hover:brightness-110 shrink-0 cursor-pointer"
+          >
+            {phase === 'paused' ? (
+              <Play className="h-3.5 w-3.5 sm:h-4 sm:w-4 translate-x-[1px]" strokeWidth={2.8} />
+            ) : (
+              <Pause className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={2.8} />
+            )}
+          </button>
+          {!isFullscreen && (
+            <button
+              type="button"
+              onClick={() => enterLandscapeFullscreen()}
+              onContextMenu={(e) => e.preventDefault()}
+              aria-label="Hide browser bar and go fullscreen landscape"
+              title="Fullscreen Landscape"
+              className="mobile-only-fs hud-center-btn pointer-events-auto relative z-30 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border-2 border-cyan-300/90 bg-slate-950/92 text-cyan-200 shadow-[0_4px_12px_rgba(0,0,0,0.75)] transition active:scale-90 hover:brightness-110 shrink-0 cursor-pointer"
+            >
+              <Maximize2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={2.6} />
+            </button>
           )}
-        </button>
+        </div>
       </div>
 
       {/* ========== RIGHT: RED TEAM FINAL BOSS HEALTH BAR (ONLY visible when Final Boss is active!) ========== */}
@@ -363,7 +384,7 @@ export default function BattleHealthHUD({
 
             {/* Main Slanted Segmented Crimson-Orange-Gold HP Bar (fills right -> left) */}
             <div
-              className="relative h-[16px] sm:h-[22px] lg:h-[26px] w-full bg-gradient-to-l from-amber-300 via-yellow-200 to-orange-500 p-[2px] sm:p-[2.5px] shadow-[0_3px_10px_rgba(249,115,22,0.45)]"
+              className="hud-hp-bar relative h-[16px] sm:h-[22px] lg:h-[26px] w-full bg-gradient-to-l from-amber-300 via-yellow-200 to-orange-500 p-[2px] sm:p-[2.5px] shadow-[0_3px_10px_rgba(249,115,22,0.45)]"
               style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 4% 100%)' }}
             >
               <div

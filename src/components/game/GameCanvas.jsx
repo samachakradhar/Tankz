@@ -211,8 +211,9 @@ function pushPooled(g, arr, cursorKey, cap, item) {
 }
 
 function getViewportTankScale(canvasHeight) {
-  // Desktop landscape (>= 660px) renders at full ~1.5x bold scale; smaller mobile screens scale down cleanly!
-  return Math.max(0.6, Math.min(1.0, (canvasHeight || 720) / 660));
+  // Desktop landscape (>= 560px) renders at full ~1.5x bold scale; short mobile screens
+  // (including when Chrome's top URL bar is open) stay bold & readable (>= 0.72x)!
+  return Math.max(0.72, Math.min(1.0, (canvasHeight || 720) / 560));
 }
 
 function getMissileMuzzleWorld(player) {
@@ -2336,9 +2337,9 @@ export default function GameCanvas({
       }
 
       // Dynamic responsive framing: leaves crisp clearance above the riveted tactical bottom deck
-      // while preserving bold ~1.5x–2.1x tank silhouettes and generous high-arc sky headroom!
+      // while preserving bold tank silhouettes & sky headroom even when Chrome's bar is open!
       const vpScale = getViewportTankScale(h);
-      const groundBaseY = h < 450 ? h * 0.62 : h * 0.63;
+      const groundBaseY = h < 390 ? h * 0.67 : h < 460 ? h * 0.64 : h * 0.63;
       g.groundBaseY = groundBaseY;
       g.vpScale = vpScale;
       g.player.scale = (g.player.baseScale || tankStats.baseScale || 1.48) * vpScale;

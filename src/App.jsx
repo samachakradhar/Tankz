@@ -1,8 +1,14 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { Smartphone } from 'lucide-react';
+import { Maximize2, Smartphone } from 'lucide-react';
 import LoginAndLoader from './components/lobby/LoginAndLoader';
 import Lobby from './components/lobby/Lobby';
 import SettingsModal from './components/lobby/SettingsModal';
+import {
+  canLockOrientation,
+  enterLandscapeFullscreen,
+  isCoarseMobile,
+  isIOSDevice,
+} from './utils/mobileFullscreen';
 
 const StagesScreen = lazy(() => import('./components/lobby/StagesScreen'));
 const TankersGarage = lazy(() => import('./components/lobby/TankersGarage'));
@@ -94,11 +100,30 @@ export default function App() {
       return 'Commander';
     }
   });
+  const [rotateDismissed, setRotateDismissed] = useState(false);
+  const [rotateTip, setRotateTip] = useState('');
   const [activeMatch, setActiveMatch] = useState({
     stageId: 'forest',
     levelNumber: 1,
     nonce: 0,
   });
+
+  const handleEnterLandscape = useCallback(async () => {
+    soundManager.unlock();
+    soundManager.playClick();
+    const res = await enterLandscapeFullscreen();
+    if (!res.locked) {
+      if (isIOSDevice()) {
+        setRotateTip('iPhone tip: Tap Share → Add to Home Screen for full-screen landscape without the Safari bar.');
+      } else if (!canLockOrientation()) {
+        setRotateTip('Turn your phone sideways — or tap "Continue anyway" below.');
+      } else if (!res.fullscreen) {
+        setRotateTip('Tap again or allow fullscreen so Tankz can auto-rotate into landscape.');
+      }
+    } else {
+      setRotateTip('');
+    }
+  }, []);
 
   // Normalize stale pre-migration React state (e.g. open Vite HMR tab), sync audio, and persist localStorage
   useEffect(() => {
@@ -184,6 +209,9 @@ export default function App() {
   const handleEnterLobby = useCallback((name) => {
     setPlayerName(name);
     soundManager.unlock();
+    if (isCoarseMobile()) {
+      enterLandscapeFullscreen();
+    }
     soundManager.startLobbyMusic();
     setScreen('lobby');
   }, []);
@@ -222,6 +250,9 @@ export default function App() {
     soundManager.stopLobbyMusic({ reset: true });
     soundManager.setMode('battle');
     soundManager.unlock();
+    if (isCoarseMobile()) {
+      enterLandscapeFullscreen();
+    }
     setModal(null);
     setActiveMatch((prev) => ({
       stageId: stage.id,
@@ -505,15 +536,39 @@ export default function App() {
         </Suspense>
       )}
 
-      {/* Helpful Landscape Orientation Hint on mobile portrait screens */}
-      <div className="rotate-prompt fixed inset-0 z-[100] bg-slate-950/96 flex-col items-center justify-center text-center p-6 gap-5">
+      {/* 1-Tap Auto-Fullscreen & Landscape Rotation Prompt on mobile portrait screens */}
+      <div
+        className={`rotate-prompt ${rotateDismissed ? 'dismissed' : ''} fixed inset-0 z-[100] bg-slate-950/96 flex-col items-center justify-center text-center p-6 gap-4`}
+      >
         <div className="w-20 h-20 rounded-3xl bg-amber-400/15 border-[3px] border-amber-400 flex items-center justify-center shadow-[0_0_28px_rgba(251,191,36,0.35)]">
           <Smartphone className="w-11 h-11 text-amber-300 rotate-phone-anim" strokeWidth={2.4} />
         </div>
-        <h2 className="font-display text-2xl sm:text-3xl text-amber-300">Rotate to Landscape</h2>
-        <p className="text-sm sm:text-base text-sky-100 max-w-xs font-semibold">
-          Turn your phone sideways for the full Tankz battlefield and thumb-friendly tank controls!
+        <h2 className="font-display text-2xl sm:text-3xl text-amber-300 leading-tight">
+          Go Fullscreen Landscape
+        </h2>
+        <p className="text-xs sm:text-sm text-sky-100 max-w-xs font-semibold leading-relaxed">
+          Tap below to hide the browser bar and auto-rotate into full-screen landscape — even if Auto-Rotate is turned off!
         </p>
+        <button
+          type="button"
+          onClick={handleEnterLandscape}
+          className="arcade-btn mt-1 flex items-center justify-center gap-2 rounded-2xl border-[3px] border-black border-b-[6px] bg-gradient-to-b from-yellow-300 via-amber-400 to-orange-500 px-6 py-3.5 font-display text-base text-slate-950 uppercase tracking-wider shadow-[0_8px_24px_rgba(245,158,11,0.45)] cursor-pointer active:translate-y-0.5"
+        >
+          <Maximize2 className="w-5 h-5" strokeWidth={2.8} />
+          Play Fullscreen
+        </button>
+        {rotateTip && (
+          <p className="text-[11px] text-amber-200/95 max-w-xs font-semibold leading-snug bg-amber-500/10 border border-amber-400/35 rounded-xl px-3 py-2">
+            {rotateTip}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={() => setRotateDismissed(true)}
+          className="mt-1 text-xs font-bold text-slate-400 underline underline-offset-4 hover:text-slate-200 cursor-pointer"
+        >
+          Continue without rotating
+        </button>
       </div>
     </div>
     </GameErrorBoundary>

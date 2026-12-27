@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, Check, Crosshair, Medal, Settings, Shield, Star, Trophy, X } from 'lucide-react';
+import { Camera, Check, Crosshair, Maximize2, Medal, Settings, Shield, Star, Trophy, X } from 'lucide-react';
+import {
+  enterLandscapeFullscreen,
+  isFullscreenActive,
+  subscribeFullscreen,
+} from '../../utils/mobileFullscreen';
 import GoldCoin from '../ui/GoldCoin';
 import {
   ALL_LEVEL_IDS,
@@ -86,6 +91,9 @@ export default function Lobby({
   const launchFxRef = useRef(null);
   const [showProfile, setShowProfile] = useState(false);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(() => isFullscreenActive());
+
+  useEffect(() => subscribeFullscreen(setIsFullscreen), []);
   const [avatarId, setAvatarId] = useState(() => {
     try {
       const saved = window.localStorage.getItem(AVATAR_STORAGE_KEY);
@@ -431,7 +439,7 @@ export default function Lobby({
       {/* TOP BAR */}
       <header className="lobby-safe-top relative z-20 flex items-start justify-between gap-2">
         {/* Top-Left: Circular Default Profile Avatar + Score + Rank + Coins */}
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5 max-w-[44vw] sm:max-w-none">
+        <div className="lobby-topbar-badges flex flex-wrap items-center gap-1.5 sm:gap-2.5 max-w-[66vw] sm:max-w-none">
           {/* User Profile Photo / Avatar (Click to open Commander Profile!) */}
           <button
             type="button"
@@ -515,22 +523,43 @@ export default function Lobby({
           </div>
         </div>
 
-        {/* Top-Right Settings Button (Thick black-bordered steel parallelogram) */}
-        <button
-          onClick={onOpenSettings}
-          aria-label="Settings"
-          className="group relative overflow-hidden border-2 border-black border-b-[5px] bg-gradient-to-b from-slate-200 to-slate-400 px-3.5 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-black tracking-wider text-slate-950 uppercase shadow-[0_6px_15px_rgba(0,0,0,0.5)] transition hover:brightness-110 active:translate-y-1 active:border-b-2 cursor-pointer"
-          style={{ transform: 'skewX(-14deg)' }}
-        >
-          <span
-            className="relative z-10 flex items-center gap-1.5 font-display"
-            style={{ transform: 'skewX(14deg)' }}
+        {/* Top-Right Fullscreen (mobile non-fullscreen only) + Settings Button */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {!isFullscreen && (
+            <button
+              type="button"
+              onClick={() => {
+                soundManager.unlock();
+                soundManager.playClick();
+                enterLandscapeFullscreen();
+              }}
+              aria-label="Enter Fullscreen Landscape"
+              title="Fullscreen Landscape"
+              className="mobile-only-fs relative overflow-hidden border-2 border-black border-b-[5px] bg-gradient-to-b from-amber-300 to-orange-500 px-2.5 py-2 text-slate-950 shadow-[0_6px_15px_rgba(0,0,0,0.5)] transition hover:brightness-110 active:translate-y-1 active:border-b-2 cursor-pointer"
+              style={{ transform: 'skewX(-14deg)' }}
+            >
+              <span className="flex items-center gap-1 font-display text-[11px]" style={{ transform: 'skewX(14deg)' }}>
+                <Maximize2 className="h-4 w-4" strokeWidth={2.8} />
+                <span className="hidden xs:inline">FULL</span>
+              </span>
+            </button>
+          )}
+          <button
+            onClick={onOpenSettings}
+            aria-label="Settings"
+            className="lobby-settings-btn group relative overflow-hidden border-2 border-black border-b-[5px] bg-gradient-to-b from-slate-200 to-slate-400 px-3.5 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-black tracking-wider text-slate-950 uppercase shadow-[0_6px_15px_rgba(0,0,0,0.5)] transition hover:brightness-110 active:translate-y-1 active:border-b-2 cursor-pointer"
+            style={{ transform: 'skewX(-14deg)' }}
           >
-            <Settings className="h-4 w-4" strokeWidth={2.6} />
-            <span>Settings</span>
-          </span>
-          <span className="animate-sweep pointer-events-none absolute inset-y-0 -left-full w-1/2 bg-white/45" />
-        </button>
+            <span
+              className="relative z-10 flex items-center gap-1.5 font-display"
+              style={{ transform: 'skewX(14deg)' }}
+            >
+              <Settings className="h-4 w-4" strokeWidth={2.6} />
+              <span>Settings</span>
+            </span>
+            <span className="animate-sweep pointer-events-none absolute inset-y-0 -left-full w-1/2 bg-white/45" />
+          </button>
+        </div>
       </header>
 
       {/* CENTER HERO TANK (Massive, Grounded, Open-Air with Live Action Animations!) */}
@@ -575,7 +604,7 @@ export default function Lobby({
                   ref={tankImgRef}
                   src={tankSpriteSrc}
                   alt={tankInfo.tank.name}
-                  className="relative z-10 h-[50vh] sm:h-[60vh] lg:h-[68vh] max-h-[480px] w-auto max-w-[66vw] object-contain object-bottom drop-shadow-[0_18px_24px_rgba(0,0,0,0.82)]"
+                  className="lobby-hero-tank relative z-10 h-[50vh] sm:h-[60vh] lg:h-[68vh] max-h-[480px] w-auto max-w-[66vw] object-contain object-bottom drop-shadow-[0_18px_24px_rgba(0,0,0,0.82)]"
                 />
               ) : (
                 <canvas

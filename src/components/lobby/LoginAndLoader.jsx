@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { soundManager } from '../../utils/soundManager';
+import { enterLandscapeFullscreen, isCoarseMobile } from '../../utils/mobileFullscreen';
 
 const STORAGE_KEY_NAME = 'tkp_player_name';
 
@@ -44,6 +45,9 @@ export default function LoginAndLoader({ onEnterLobby }) {
   const handleLogin = (name) => {
     soundManager.unlock();
     soundManager.playClick();
+    if (isCoarseMobile()) {
+      enterLandscapeFullscreen();
+    }
     const finalName = name.trim() || 'Commander';
     try {
       window.localStorage.setItem(STORAGE_KEY_NAME, finalName);

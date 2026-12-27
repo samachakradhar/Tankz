@@ -182,7 +182,7 @@ body,
   border-radius: 9999px;
 }
 
-/* Portrait phone rotation nudge with animated tilting phone */
+/* Portrait phone rotation nudge with 1-tap Fullscreen Auto-Landscape */
 .rotate-prompt {
   display: none;
 }
@@ -190,6 +190,21 @@ body,
 @media (max-width: 920px) and (orientation: portrait) {
   .rotate-prompt {
     display: flex;
+  }
+}
+
+.rotate-prompt.dismissed {
+  display: none !important;
+}
+
+/* Mobile-only fullscreen shortcut (hidden on desktop mouse/trackpad devices) */
+.mobile-only-fs {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .mobile-only-fs {
+    display: inline-flex;
   }
 }
 

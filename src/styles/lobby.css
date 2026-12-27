@@ -116,16 +116,48 @@
 }
 
 @media (max-height: 460px) {
+  .lobby-topbar-badges {
+    flex-wrap: nowrap !important;
+    gap: 0.35rem !important;
+    transform-origin: left top;
+    transform: scale(0.84);
+  }
+  .lobby-settings-btn {
+    padding: 0.38rem 0.7rem !important;
+    font-size: 0.7rem !important;
+  }
+  .lobby-hero-tank {
+    height: 68vh !important;
+    max-height: 290px !important;
+  }
   .lobby-nav-stack {
-    gap: 0.55rem !important;
+    gap: 0.5rem !important;
     top: 56% !important;
   }
   .lobby-nav-btn {
-    padding-top: 0.45rem !important;
-    padding-bottom: 0.45rem !important;
+    padding-top: 0.42rem !important;
+    padding-bottom: 0.42rem !important;
   }
   .lobby-battle-btn {
-    padding-top: 0.55rem !important;
-    padding-bottom: 0.55rem !important;
+    padding-top: 0.5rem !important;
+    padding-bottom: 0.5rem !important;
+  }
+}
+
+@media (max-height: 360px) {
+  .lobby-topbar-badges {
+    transform: scale(0.74);
+  }
+  .lobby-hero-tank {
+    height: 72vh !important;
+    max-height: 250px !important;
+  }
+  .lobby-nav-stack {
+    gap: 0.38rem !important;
+    top: 58% !important;
+  }
+  .lobby-nav-btn {
+    padding-top: 0.32rem !important;
+    padding-bottom: 0.32rem !important;
   }
 }
