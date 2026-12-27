@@ -359,6 +359,60 @@ function getCachedSprite(src) {
   return img.complete && img.naturalWidth > 0 ? img : null;
 }
 
+const _playerMipmapCache = new Map();
+
+/**
+ * Progressive step-down mipmap pyramid for crisp player tank rendering on mobile & high-DPI screens.
+ * Eliminates single-step 4x-7x bilinear blur from 768px sprites drawn at ~150-260 device px.
+ */
+function getSharpPlayerMipmap(sprite, targetPxW) {
+  if (!sprite || !sprite.complete || !sprite.naturalWidth || typeof document === 'undefined') {
+    return sprite;
+  }
+  const natW = sprite.naturalWidth;
+  const natH = sprite.naturalHeight;
+  // If drawing within ~2.1x of native resolution, native image is already sharp!
+  if (targetPxW <= 0 || natW <= targetPxW * 2.1) {
+    return sprite;
+  }
+  // Pick the highest power-of-2 stepped width that stays >= 1.15x targetPxW
+  let mipW = natW;
+  while (mipW * 0.5 >= targetPxW * 1.15 && mipW * 0.5 >= 128) {
+    mipW = Math.round(mipW * 0.5);
+  }
+  if (mipW >= natW) return sprite;
+
+  const key = `${sprite.src}|${mipW}`;
+  const cached = _playerMipmapCache.get(key);
+  if (cached) return cached;
+
+  let cur = sprite;
+  let curW = natW;
+  let curH = natH;
+  while (curW > mipW) {
+    const nextW = Math.max(mipW, Math.round(curW * 0.5));
+    const nextH = Math.max(1, Math.round((natH * nextW) / natW));
+    const step = document.createElement('canvas');
+    step.width = nextW;
+    step.height = nextH;
+    const sctx = step.getContext('2d');
+    if (!sctx) break;
+    sctx.imageSmoothingEnabled = true;
+    sctx.imageSmoothingQuality = 'high';
+    sctx.drawImage(cur, 0, 0, curW, curH, 0, 0, nextW, nextH);
+    cur = step;
+    curW = nextW;
+    curH = nextH;
+  }
+
+  if (_playerMipmapCache.size > 40) {
+    const oldest = _playerMipmapCache.keys().next().value;
+    _playerMipmapCache.delete(oldest);
+  }
+  _playerMipmapCache.set(key, cur);
+  return cur;
+}
+
 function getCustomSprite(tank) {
   const src = tank.image || (USE_CUSTOM_TANK_SPRITES ? `/assets/tanks/tank${tank.index}.webp` : null);
   return getCachedSprite(src);
@@ -1042,10 +1096,16 @@ export function drawPlayerTank(ctx, options = {}) {
     const fullH = 82;
     const drawW = fullH * ratio;
     const totalBounce = idleBounce + suspensionBounce;
+    // Sample pre-filtered step-down mipmap matched to actual device pixels for razor-sharp outlines on mobile!
+    const xform = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null;
+    const pxScale = xform ? Math.hypot(xform.a, xform.b) || 1 : 1;
+    const sharpSprite = getSharpPlayerMipmap(sprite, drawW * pxScale);
+    const srcW = sharpSprite.naturalWidth || sharpSprite.width;
+    const srcH = sharpSprite.naturalHeight || sharpSprite.height;
     ctx.save();
     if (animatedTracks) {
       // Crop just above static painted wheels so live velocity-synced tracks seat seamlessly underneath!
-      const cropY = sprite.naturalHeight * trackStyle.cropRatio;
+      const cropY = srcH * trackStyle.cropRatio;
       const hullDrawH = fullH * trackStyle.cropRatio;
       const hullBottomY = -trackStyle.treadH + 7 - totalBounce;
 
@@ -1074,10 +1134,10 @@ export function drawPlayerTank(ctx, options = {}) {
       ctx.save();
       ctx.translate(-recoil * 0.45, 0);
       ctx.drawImage(
-        sprite,
+        sharpSprite,
         0,
         0,
-        sprite.naturalWidth,
+        srcW,
         cropY,
         -drawW / 2,
         hullBottomY - hullDrawH,
@@ -1115,9 +1175,9 @@ export function drawPlayerTank(ctx, options = {}) {
           `player:${tank.id}:spr`,
           maskW,
           maskH,
-          `pf|${qFlash}|${sprite.src}`,
+          `pf|${qFlash}|${srcW}|${sprite.src}`,
           (tctx, ox, oy) => {
-            tctx.drawImage(sprite, 0, 0, sprite.naturalWidth, cropY, ox - drawW / 2, oy - hullDrawH, drawW, hullDrawH);
+            tctx.drawImage(sharpSprite, 0, 0, srcW, cropY, ox - drawW / 2, oy - hullDrawH, drawW, hullDrawH);
           },
           '#ffffff',
           1.0
@@ -1132,7 +1192,7 @@ export function drawPlayerTank(ctx, options = {}) {
       }
     } else {
       ctx.translate(-recoil * 0.45, -idleBounce);
-      ctx.drawImage(sprite, -drawW / 2, -fullH + 6, drawW, fullH);
+      ctx.drawImage(sharpSprite, -drawW / 2, -fullH + 6, drawW, fullH);
 
       // Shield glow overlay
       if (shieldGlow > 0) {
