@@ -2420,24 +2420,34 @@ export default function GameCanvas({
       lastNow = now;
 
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      const w = canvas.clientWidth;
-      const h = canvas.clientHeight;
-      if (w > 0 && h > 0 && (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr))) {
-        canvas.width = Math.round(w * dpr);
-        canvas.height = Math.round(h * dpr);
+      const rawW = canvas.clientWidth;
+      const rawH = canvas.clientHeight;
+      if (rawW > 0 && rawH > 0 && (canvas.width !== Math.round(rawW * dpr) || canvas.height !== Math.round(rawH * dpr))) {
+        canvas.width = Math.round(rawW * dpr);
+        canvas.height = Math.round(rawH * dpr);
       }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // True responsive mobile camera zoom-out:
+      // - Desktop / laptop (>= 1024x520) keeps exact 1.0x scale (zero change!).
+      // - Mobile landscape (even with Chrome's top URL bar open) zooms out smoothly
+      //   so ~1320px+ of wide battlefield and ~640px+ of vertical sky/hills fit on screen!
+      const isCompactMobile = rawW < 1024 || rawH < 520;
+      const targetMinW = isCompactMobile ? 1320 : rawW;
+      const targetMinH = isCompactMobile ? 640 : rawH;
+      const viewScale = Math.max(0.45, Math.min(1, rawW / targetMinW, rawH / targetMinH));
+      const w = rawW / viewScale;
+      const h = rawH / viewScale;
+      ctx.setTransform(dpr * viewScale, 0, 0, dpr * viewScale, 0, 0);
 
       const g = gameRef.current;
-      if (!g || w === 0 || h === 0) {
+      if (!g || rawW === 0 || rawH === 0) {
         rafId = requestAnimationFrame(loop);
         return;
       }
 
       // Dynamic responsive framing: leaves crisp clearance above the riveted tactical bottom deck
-      // while preserving bold tank silhouettes & sky headroom even when Chrome's bar is open!
+      // while preserving bold tank silhouettes & sky headroom even on zoomed-out mobile screens!
       const vpScale = getViewportTankScale(h);
-      const groundBaseY = h < 390 ? h * 0.67 : h < 460 ? h * 0.64 : h * 0.63;
+      const groundBaseY = h < 390 ? h * 0.67 : h < 460 ? h * 0.64 : isCompactMobile ? h * 0.63 : h * 0.63;
       g.groundBaseY = groundBaseY;
       g.vpScale = vpScale;
       g.player.scale = (g.player.baseScale || tankStats.baseScale || 1.48) * vpScale;
@@ -5850,9 +5860,9 @@ export default function GameCanvas({
         const leftFade = ta.leftId !== null ? 1 : Math.max(0, 1 - (nowMs - ta.leftActiveAt) / 280);
 
         if (rightFade > 0.02) {
-          const rx = w - 24;
-          const ryTop = h * 0.14;
-          const ryBot = h * 0.78;
+          const rx = rawW - 24;
+          const ryTop = rawH * 0.14;
+          const ryBot = rawH * 0.78;
           const dotY = Math.max(ryTop, Math.min(ryBot, ta.rightY));
           const degVal = Math.round(Math.max(-10, Math.min(82, (-aimRef.current.angle * 180) / Math.PI)));
           ctx.save();
@@ -5884,9 +5894,9 @@ export default function GameCanvas({
         }
 
         if (leftFade > 0.02) {
-          const lxMin = w * 0.05;
-          const lxMax = w * 0.46;
-          const ly = Math.max(h * 0.2, Math.min(h * 0.66, ta.leftY));
+          const lxMin = rawW * 0.05;
+          const lxMax = rawW * 0.46;
+          const ly = Math.max(rawH * 0.2, Math.min(rawH * 0.66, ta.leftY));
           const dotX = Math.max(lxMin, Math.min(lxMax, ta.leftX));
           const pwrPct = Math.round(aimRef.current.power * 100);
           ctx.save();
