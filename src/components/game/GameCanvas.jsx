@@ -2537,7 +2537,10 @@ export default function GameCanvas({
           const accelLerp = opts.accelLerp ?? Math.min(1, stepDt * 12);
           unit.vx += (targetVx - unit.vx) * accelLerp;
           const totalVx = unit.vx + (unit.knockbackVx || 0);
+          const prevX = unit.x;
           unit.x = Math.max(opts.minX, Math.min(opts.maxX, unit.x + totalVx * stepDt));
+          // True 1:1 ground-displacement wheel & tread sync (never slips or spins in place against walls!)
+          const actualDx = unit.x - prevX;
           const halfBase = Math.max(20, opts.halfBase || 32);
           const yLeft = getDeformedTerrainHeight(unit.x - halfBase, stage.id, g.levelLength, g.seed, g.craters);
           const yRight = getDeformedTerrainHeight(unit.x + halfBase, stage.id, g.levelLength, g.seed, g.craters);
@@ -2546,11 +2549,11 @@ export default function GameCanvas({
           unit.angle = lerpAngle(unit.angle || 0, targetAngle, slopeLerp);
           unit.y = (yLeft + yRight) * 0.5 - (opts.pivotOffsetY || 0) * Math.cos(unit.angle);
           const wheelR = Math.max(1, opts.wheelR || 8);
-          unit.trackOffset = (unit.trackOffset || 0) + totalVx * stepDt * 1.1;
-          unit.wheelRotation = (unit.wheelRotation || 0) + (totalVx * stepDt) / wheelR;
+          unit.trackOffset = (unit.trackOffset || 0) + actualDx * 1.1;
+          unit.wheelRotation = (unit.wheelRotation || 0) + actualDx / wheelR;
           unit.wheelAngle = unit.wheelRotation;
           unit.wheelPhase = unit.wheelRotation;
-          return totalVx;
+          return actualDx / Math.max(0.0001, stepDt);
         };
 
         // Single safe victory trigger shared by direct hits, DoT ticks, Volt chain lightning & acid ground pools!
@@ -3130,9 +3133,11 @@ export default function GameCanvas({
             });
           }
 
-          // Continuous front spiked iron roller phase (spins EVEN while WAITING / idling / bracing!)
+          // Continuous front spiked iron roller phase (spins EVEN while WAITING / idling; freezes solidly under Frost!)
           if (e.isMegaBoss && bossArchFx.hasSpikedRoller) {
-            e.rollerPhase = (e.rollerPhase || 0) + (Math.abs(e.vx) * 0.14 + 0.08) * dt * 8;
+            if ((e.freezeTimer || 0) <= 0) {
+              e.rollerPhase = (e.rollerPhase || 0) + (Math.abs(e.vx) * 0.14 + 0.12) * dt * 8;
+            }
             if (Array.isArray(e.barrelRecoils)) {
               const bDecay = Math.pow(0.03, dt / 0.22);
               for (let bi = 0; bi < e.barrelRecoils.length; bi++) {
@@ -3243,14 +3248,14 @@ export default function GameCanvas({
             const desiredDist = Math.round(baseDist * (0.9 + vpScale * 0.25));
             let targetVx = 0;
             if (e.stunTimer <= 0) {
-              // Natural alive tank weaving (forward charge + tactical reverse!) so bosses never freeze like statues!
+              // Continuous alive tank weaving (forward charge + tactical reverse!) so bosses NEVER stall like statues!
               const patrolWave = e.isBoss
-                ? Math.sin(g.time * (0.88 + e.variant * 0.16) + (e.homeX || 0) * 0.001)
+                ? Math.sin(g.time * (0.92 + e.variant * 0.14) + (e.homeX || 0) * 0.001)
                 : 0;
-              const dynDist = desiredDist + patrolWave * (e.isBoss ? 115 : 0);
-              if (dist > dynDist + 24) targetVx = -e.speed * moveScale;
-              else if (dist < dynDist - 28) targetVx = e.speed * (e.isBoss ? 0.88 : 0.42) * moveScale;
-              else if (e.isBoss) targetVx = patrolWave * e.speed * 0.46 * moveScale;
+              const dynDist = desiredDist + patrolWave * (e.isBoss ? 120 : 0);
+              if (dist > dynDist + 22) targetVx = -e.speed * moveScale;
+              else if (dist < dynDist - 24) targetVx = e.speed * (e.isBoss ? 0.88 : 0.42) * moveScale;
+              else if (e.isBoss) targetVx = patrolWave * e.speed * 0.62 * moveScale;
             }
             const minPlayerGap = Math.round((p.scale || 1) * 90 + (e.scale || 1) * 65);
             // Unified hero-matched movement & two-point slope physics from VEHICLE_RIGS!

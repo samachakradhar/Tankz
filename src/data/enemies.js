@@ -3256,6 +3256,115 @@ VEHICLE_RIGS.cityBoss3 = VEHICLE_RIGS['city-nano-plasma-striker'];
 VEHICLE_RIGS.cityBoss4 = VEHICLE_RIGS['city-cyber-panther-juggernaut'];
 VEHICLE_RIGS.cityBoss5 = VEHICLE_RIGS['city-cyber-overlord'];
 
+// Exact visually-verified 640x640 road-wheel & drive-sprocket coordinates for ALL 26 custom boss sprites.
+// Format: { groundY: bottom tread pixel row, wheels: [[cx, cy, rx, ry], ...] } (front/left -> rear/right sprocket).
+export const BOSS_SPRITE_WHEELS = {
+  'monster-final': {
+    groundY: 556,
+    wheels: [[376, 531, 15, 16], [411, 525, 15, 16], [446, 519, 15, 16], [481, 513, 15, 16], [516, 506, 15, 16], [560, 486, 20, 22]],
+  },
+  'forest-thorn-stalker': {
+    groundY: 504,
+    wheels: [[352, 477, 16, 18], [392, 474, 16, 18], [434, 471, 16, 18], [477, 466, 16, 18], [520, 456, 17, 19]],
+  },
+  'forest-wood-cutter': {
+    groundY: 504,
+    wheels: [[370, 473, 16, 19], [412, 470, 16, 19], [458, 466, 16, 19], [504, 458, 16, 19], [546, 445, 17, 20]],
+  },
+  'forest-toxic-spore': {
+    groundY: 502,
+    wheels: [[346, 468, 16, 18], [388, 464, 16, 18], [432, 460, 16, 18], [476, 456, 16, 18], [520, 446, 16, 18]],
+  },
+  'forest-iron-grizzly': {
+    groundY: 538,
+    wheels: [[366, 502, 16, 19], [408, 496, 16, 19], [452, 489, 16, 19], [496, 482, 16, 19], [538, 474, 16, 19], [578, 452, 17, 20]],
+  },
+  'forest-behemoth': {
+    groundY: 516,
+    wheels: [[342, 487, 14, 16], [382, 482, 14, 16], [421, 477, 14, 16], [460, 471, 14, 16], [499, 464, 14, 16], [538, 456, 14, 16]],
+  },
+  'desert-dune-raider': {
+    groundY: 532,
+    wheels: [[346, 503, 16, 19], [388, 492, 16, 19], [432, 482, 16, 19], [477, 472, 17, 20], [528, 444, 19, 22]],
+  },
+  'desert-sand-driller': {
+    groundY: 532,
+    wheels: [[346, 502, 16, 19], [386, 496, 16, 19], [428, 488, 16, 19], [472, 480, 16, 19], [514, 470, 16, 19]],
+  },
+  'desert-scorpion-striker': {
+    groundY: 518,
+    wheels: [[346, 490, 17, 19], [394, 485, 17, 19], [444, 478, 17, 19], [496, 470, 17, 19], [552, 450, 18, 20]],
+  },
+  'desert-pharaoh-juggernaut': {
+    groundY: 520,
+    wheels: [[346, 490, 17, 19], [394, 484, 17, 19], [444, 477, 17, 19], [494, 470, 17, 19], [546, 454, 17, 19]],
+  },
+  'desert-sandstorm-colossus': {
+    groundY: 540,
+    wheels: [[374, 508, 14, 16], [412, 502, 14, 16], [450, 496, 14, 16], [490, 489, 14, 16], [530, 480, 14, 16], [570, 458, 17, 20]],
+  },
+  'snow-frost-scout': {
+    groundY: 518,
+    wheels: [[360, 486, 16, 18], [403, 479, 16, 18], [448, 472, 16, 18], [495, 464, 16, 18], [542, 448, 17, 20]],
+  },
+  'snow-ice-sawer': {
+    groundY: 516,
+    wheels: [[374, 480, 16, 18], [421, 474, 16, 18], [472, 466, 16, 18], [525, 456, 17, 19]],
+  },
+  'snow-cryo-tanker': {
+    groundY: 500,
+    wheels: [[354, 472, 15, 18], [402, 466, 15, 18], [452, 458, 15, 18], [502, 450, 15, 18], [552, 438, 16, 19]],
+  },
+  'snow-polar-bear-juggernaut': {
+    groundY: 522,
+    wheels: [[378, 488, 16, 18], [426, 481, 16, 18], [474, 473, 16, 18], [522, 464, 16, 18], [568, 448, 16, 18]],
+  },
+  'snow-glacier-colossus': {
+    groundY: 562,
+    wheels: [[375, 534, 14, 16], [416, 527, 14, 16], [457, 518, 14, 16], [498, 509, 14, 16], [539, 499, 14, 16], [578, 476, 17, 20]],
+  },
+  'military-recon-striker': {
+    groundY: 528,
+    wheels: [[348, 496, 16, 18], [392, 486, 16, 18], [438, 475, 16, 18], [486, 464, 16, 18], [534, 436, 18, 20]],
+  },
+  'military-trench-grinder': {
+    groundY: 524,
+    wheels: [[368, 493, 16, 18], [414, 487, 16, 18], [460, 480, 16, 18], [506, 471, 16, 18], [552, 450, 16, 18]],
+  },
+  'military-napalm-viper': {
+    groundY: 512,
+    wheels: [[368, 482, 16, 18], [416, 476, 16, 18], [466, 468, 16, 18], [518, 459, 16, 18], [568, 438, 17, 19]],
+  },
+  'military-bunker-juggernaut': {
+    groundY: 508,
+    wheels: [[356, 476, 15, 18], [402, 470, 15, 18], [448, 463, 15, 18], [496, 456, 15, 18], [544, 442, 16, 18]],
+  },
+  'military-iron-dreadnought': {
+    groundY: 530,
+    wheels: [[364, 498, 14, 16], [405, 490, 14, 16], [446, 482, 14, 16], [488, 474, 14, 16], [530, 464, 14, 16], [572, 442, 17, 20]],
+  },
+  'city-cyber-scout': {
+    groundY: 504,
+    wheels: [[358, 476, 16, 18], [404, 468, 16, 18], [452, 460, 16, 18], [500, 451, 16, 18], [548, 436, 16, 18]],
+  },
+  'city-emp-sawer': {
+    groundY: 520,
+    wheels: [[346, 490, 15, 18], [390, 484, 15, 18], [434, 478, 15, 18], [480, 470, 15, 18], [526, 455, 15, 18]],
+  },
+  'city-nano-plasma-striker': {
+    groundY: 494,
+    wheels: [[340, 464, 15, 17], [386, 458, 15, 17], [432, 451, 15, 17], [478, 444, 15, 17], [524, 435, 15, 17]],
+  },
+  'city-cyber-panther-juggernaut': {
+    groundY: 512,
+    wheels: [[368, 482, 15, 18], [416, 474, 15, 18], [464, 466, 15, 18], [512, 458, 15, 18], [558, 442, 16, 18]],
+  },
+  'city-cyber-overlord': {
+    groundY: 530,
+    wheels: [[370, 496, 14, 16], [411, 488, 14, 16], [452, 479, 14, 16], [493, 470, 14, 16], [534, 460, 14, 16], [576, 442, 17, 20]],
+  },
+};
+
 export function getVehicleRig(idOrSpec, isBoss = false) {
   const key = typeof idOrSpec === 'string'
     ? idOrSpec.split(':')[0]

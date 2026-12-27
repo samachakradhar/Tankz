@@ -1,5 +1,5 @@
 import { TANKS } from '../data/tanks.js';
-import { getEnemyArchetype, getEnemyWheelRadius, getVehicleRig, MUZZLE_FLASH_SEC } from '../data/enemies.js';
+import { BOSS_SPRITE_WHEELS, getEnemyArchetype, getEnemyWheelRadius, getVehicleRig, MUZZLE_FLASH_SEC } from '../data/enemies.js';
 
 // Flip to true to load custom PNGs for ALL tanks (tank1.png..tank5.png).
 // Individual tanks with a `tank.image` path always use their transparent PNG automatically!
@@ -1638,14 +1638,14 @@ export function drawEnemyTank(ctx, options = {}) {
   const hullTilt = tiltAngle + (effIsMonster ? recoilPitch * 0.35 : recoilPitch); // Layer 2: hull pitches independently!
   const totalRot = chassisAngle + hullTilt;
 
-  // Heavy chassis suspension bounce + gentle moving tank pitch rocking (hero-matched weight & momentum!)
+  // Heavy chassis suspension bounce smoothly blended between moving roll & idle engine hum (zero jump at vx = 0!)
+  const moveBlend = Math.min(1, Math.abs(vx) / 28);
   const suspBounce = effIsMonster
     ? Math.sin(time * 24) * 0.5
-    : Math.abs(vx) > 0.25
-    ? Math.sin(effWheelAngle * 2) * 2.5
-    : Math.sin(time * 24 + (effIsBoss ? 0 : variant * 2.1)) * 0.5;
-  const movePitchRock = (!effIsMonster && Math.abs(vx) > 6)
-    ? Math.sin(effWheelAngle * 1.3) * 0.018 * Math.min(1, Math.abs(vx) / 140)
+    : Math.sin(effWheelAngle * 2) * 2.4 * moveBlend +
+      Math.sin(time * 24 + (effIsBoss ? 0 : variant * 2.1)) * 0.55 * (1 - moveBlend);
+  const movePitchRock = (!effIsMonster && moveBlend > 0.05)
+    ? Math.sin(effWheelAngle * 1.3) * 0.018 * moveBlend
     : 0;
 
   // Subtle squash/kickback firing animation synced with recoil & muzzleFlashTimer
@@ -2029,89 +2029,163 @@ export function drawEnemyTank(ctx, options = {}) {
   ctx.translate(0, effIsMonster ? hullYOffset * 0.45 : 0);
 
   if (enemySprite) {
-    const ratio = enemySprite.naturalWidth / Math.max(1, enemySprite.naturalHeight);
+    const natW = enemySprite.naturalWidth || 640;
+    const natH = Math.max(1, enemySprite.naturalHeight || 640);
+    const ratio = natW / natH;
     const fullH = arch.drawHeight || (effIsMonster ? 170 : effIsBoss ? 112 : 78);
     const drawW = fullH * ratio;
     const isCropped = !effIsMonster && !arch.hideGenericTracks && (arch.cropRatio || 0.78) < 0.99;
     const cropR = isCropped ? (arch.cropRatio || 0.78) : 1.0;
-    const cropY = enemySprite.naturalHeight * cropR;
+    const spriteWheelSpec = !isCropped ? BOSS_SPRITE_WHEELS[arch.id] : null;
+    const effGroundPadPx = spriteWheelSpec
+      ? ((natH - spriteWheelSpec.groundY) * fullH) / natH
+      : (arch.groundPadPx != null ? arch.groundPadPx : 6);
     const hullDrawH = fullH * cropR;
     const drawOriginY = isCropped
       ? (-treadH + 7 - suspBounce + hullYOffset)
-      : ((arch.groundPadPx != null ? arch.groundPadPx : 6) - suspBounce + hullYOffset * 0.4);
+      : (effGroundPadPx - suspBounce + hullYOffset * 0.4);
     const recoilShift = recoilOffset + recoil * (effIsMonster ? 0.2 : 0.28);
+
+    // Sample pre-filtered step-down mipmap so all 26 boss sprites stay razor-sharp on mobile too!
+    const xform = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null;
+    const pxScale = xform ? Math.hypot(xform.a, xform.b) || 1 : 1;
+    const sharpEnemy = getSharpPlayerMipmap(enemySprite, drawW * pxScale);
+    const srcW = sharpEnemy.naturalWidth || sharpEnemy.width;
+    const srcH = sharpEnemy.naturalHeight || sharpEnemy.height;
+    const cropY = srcH * cropR;
 
     ctx.save();
     ctx.translate(recoilShift, drawOriginY);
     ctx.scale(animScaleX, animScaleY);
     // Keep base enemy sprite visible beneath so armor edges, rivets & cannon details stay crisp!
-    ctx.drawImage(enemySprite, 0, 0, enemySprite.naturalWidth, cropY, -drawW / 2, -hullDrawH, drawW, hullDrawH);
+    ctx.drawImage(sharpEnemy, 0, 0, srcW, cropY, -drawW / 2, -hullDrawH, drawW, hullDrawH);
 
-    // Skin-colored rotating tires, rims, spoke bolts/chevrons, glowing hubs & scrolling tread dashes clipped inside track belt!
-    if (arch.bossWheels && rig.wheelCount > 0) {
-      const bw = arch.bossWheels;
-      const trackSpanX = bw.xEnd - bw.xStart;
-      const tireColor = tt?.tire || '#27272a';
-      const rimColor = tt?.rim || bw.rim || '#64748b';
+    // Premium 3/4-perspective rotating road wheels, toothed drive sprockets & perimeter-synced tread cleats
+    // anchored directly to measured pixel coordinates inside each boss sprite!
+    if ((spriteWheelSpec && spriteWheelSpec.wheels.length > 0) || (arch.bossWheels && rig.wheelCount > 0)) {
+      const tireColor = tt?.tire || '#1f2937';
+      const rimColor = tt?.rim || arch.bossWheels?.rim || '#64748b';
       const rimAccent = tt?.rimAccent || null;
       const spokeColor = tt?.spoke || '#0f172a';
       const boltColor = tt?.bolt || '#fde68a';
-      const hubColor = tt?.hub || bw.hub || '#fbbf24';
+      const hubColor = tt?.hub || arch.bossWheels?.hub || '#fbbf24';
       const hubGlow = tt?.hubGlow || null;
       const treadColor = tt?.tread || boltColor;
       const spikedTire = Boolean(tt?.spikedTire);
 
-      ctx.save();
-      ctx.translate(0, -(arch.groundPadPx || 14));
+      const scaleX = drawW / natW;
+      const scaleY = hullDrawH / natH;
+      const wheelList = spriteWheelSpec
+        ? spriteWheelSpec.wheels.map(([px, py, rx, ry]) => ({
+            wx: (px - natW * 0.5) * scaleX,
+            wy: -hullDrawH + py * scaleY,
+            wrx: rx * scaleX,
+            wry: ry * scaleY,
+          }))
+        : (() => {
+            const bw = arch.bossWheels;
+            const spanX = bw.xEnd - bw.xStart;
+            const list = [];
+            for (let wi = 0; wi < bw.count; wi++) {
+              const f = bw.count === 1 ? 0.5 : wi / (bw.count - 1);
+              list.push({
+                wx: bw.xStart + spanX * f,
+                wy: bw.yStart + (bw.yEnd - bw.yStart) * f - effGroundPadPx,
+                wrx: Math.max(4.5, bw.r * 0.92),
+                wry: Math.max(5.0, bw.r * 1.05),
+              });
+            }
+            return list;
+          })();
 
-      // Clip strictly inside the bottom track belt line (lifted slightly so wheels sit dead-center inside painted road wheels!)
-      const yLift = -bw.r * 0.45;
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(bw.xStart - 12, bw.yStart + yLift - bw.r - 3);
-      ctx.lineTo(bw.xEnd + 12, bw.yEnd + yLift - bw.r - 3);
-      ctx.lineTo(bw.xEnd + 12, bw.yEnd + yLift + bw.r + 7);
-      ctx.lineTo(bw.xStart - 12, bw.yStart + yLift + bw.r + 7);
-      ctx.closePath();
-      ctx.clip();
+      // 1. Continuous perspective-aligned scrolling chain tread cleats gliding along the bottom belt tangent
+      if (wheelList.length >= 2) {
+        const pts = wheelList.map((wl) => ({ x: wl.wx, y: wl.wy + wl.wry * 0.92 }));
+        // Compute cumulative arc length along the wheel bottom path
+        const segLens = [0];
+        let totalLen = 0;
+        for (let i = 1; i < pts.length; i++) {
+          totalLen += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+          segLens.push(totalLen);
+        }
+        if (totalLen > 6) {
+          const linkStep = Math.max(6.2, wheelList[0].wrx * 1.35);
+          const shift = ((effTrackOffset % linkStep) + linkStep) % linkStep;
+          ctx.save();
+          // Subtle dark tread track channel for crisp cleat contrast
+          ctx.strokeStyle = 'rgba(9, 9, 11, 0.55)';
+          ctx.lineWidth = Math.max(3.2, wheelList[0].wry * 0.52);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x - 2, pts[0].y + 1);
+          for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y + 1);
+          ctx.stroke();
 
-      // Hero-quality bold skin-matched rotating road wheels with outer tire, colored rim, crisp spokes/bolts & glowing hub!
-      for (let wi = 0; wi < bw.count; wi++) {
-        const frac = bw.count === 1 ? 0.5 : wi / (bw.count - 1);
-        const wx = bw.xStart + trackSpanX * frac;
-        const wy = bw.yStart + (bw.yEnd - bw.yStart) * frac + yLift;
-        const wr = Math.max(5.8, bw.r * 1.12);
-        const rimR = wr * 0.72;
+          // Individual scrolling metallic cleats synced 1:1 with actual tank displacement!
+          let segIdx = 0;
+          for (let s = shift; s <= totalLen; s += linkStep) {
+            while (segIdx < segLens.length - 2 && segLens[segIdx + 1] < s) segIdx++;
+            const s0 = segLens[segIdx];
+            const s1 = segLens[segIdx + 1] || (s0 + 1);
+            const f = Math.max(0, Math.min(1, (s - s0) / Math.max(0.001, s1 - s0)));
+            const p0 = pts[segIdx];
+            const p1 = pts[segIdx + 1] || p0;
+            const lx = p0.x + (p1.x - p0.x) * f;
+            const ly = p0.y + (p1.y - p0.y) * f + 0.8;
+            const ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+            ctx.save();
+            ctx.translate(lx, ly);
+            ctx.rotate(ang);
+            ctx.fillStyle = '#09090b';
+            ctx.fillRect(-3.0, -1.5, 6.0, 3.0);
+            ctx.fillStyle = treadColor;
+            ctx.fillRect(-2.1, -0.95, 4.2, 1.9);
+            ctx.restore();
+          }
+          ctx.restore();
+        }
+      }
+
+      // 2. Hero-quality 3/4-perspective rotating road wheels & rear toothed drive sprocket!
+      const baseRy = wheelList[0]?.wry || 5;
+      for (let wi = 0; wi < wheelList.length; wi++) {
+        const wl = wheelList[wi];
+        const isSprocket = wi === wheelList.length - 1 && wl.wry > baseRy * 1.1;
+        const wr = Math.max(3.6, wl.wry);
+        const rimR = wr * 0.7;
+        const aspX = wl.wrx / wr;
+
         ctx.save();
-        ctx.translate(wx, wy);
-        ctx.rotate(effWheelAngle);
+        ctx.translate(wl.wx, wl.wy);
+        ctx.scale(aspX, 1);
+        ctx.rotate(effWheelAngle * (isSprocket ? (baseRy / wr) : 1));
 
-        // Optional spiked tire lugs (Forest Behemoth / Glacier Colossus / Iron Dreadnought / Cyber Overlord!)
-        if (spikedTire) {
-          ctx.fillStyle = '#27272a';
-          for (let lk = 0; lk < 8; lk++) {
-            const la = (Math.PI * 2 * lk) / 8;
+        // Optional spiked tire lugs OR toothed rear drive sprocket cogs
+        if (isSprocket || spikedTire) {
+          const teeth = isSprocket ? 10 : 8;
+          ctx.fillStyle = isSprocket ? spokeColor : '#27272a';
+          for (let lk = 0; lk < teeth; lk++) {
+            const la = (Math.PI * 2 * lk) / teeth;
             ctx.beginPath();
-            ctx.moveTo(Math.cos(la - 0.17) * (wr - 0.4), Math.sin(la - 0.17) * (wr - 0.4));
-            ctx.lineTo(Math.cos(la) * (wr + 1.8), Math.sin(la) * (wr + 1.8));
-            ctx.lineTo(Math.cos(la + 0.17) * (wr - 0.4), Math.sin(la + 0.17) * (wr - 0.4));
+            ctx.moveTo(Math.cos(la - 0.16) * (wr - 0.6), Math.sin(la - 0.16) * (wr - 0.6));
+            ctx.lineTo(Math.cos(la) * (wr + (isSprocket ? 1.8 : 1.3)), Math.sin(la) * (wr + (isSprocket ? 1.8 : 1.3)));
+            ctx.lineTo(Math.cos(la + 0.16) * (wr - 0.6), Math.sin(la + 0.16) * (wr - 0.6));
             ctx.closePath();
             ctx.fill();
           }
         }
 
-        // Skin-matched outer tire ring with subtle tread notches
-        ctx.save();
-        ctx.globalAlpha = 0.88;
+        // Solid outer rubber tire with crisp cartoon contour
         ctx.fillStyle = tireColor;
-        ctx.strokeStyle = 'rgba(9, 9, 11, 0.88)';
+        ctx.strokeStyle = '#09090b';
         ctx.lineWidth = 1.25;
         ctx.beginPath();
         ctx.arc(0, 0, wr, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        // Skin-matched rim (or 4-quadrant hazard split when rimAccent is set!)
+        // Recessed rim dish (4-quadrant hazard split when rimAccent set, matching hero tankers!)
         if (rimAccent) {
           for (let q = 0; q < 4; q++) {
             ctx.fillStyle = q % 2 === 0 ? rimColor : rimAccent;
@@ -2127,29 +2201,30 @@ export function drawEnemyTank(ctx, options = {}) {
           ctx.arc(0, 0, rimR, 0, Math.PI * 2);
           ctx.fill();
         }
-        ctx.restore();
 
-        // Bold rotating spokes & bright lug bolts for unmistakable hero-style roll readability!
+        // Rotating 5-spoke star bars + bright lug bolts (unmistakable smooth roll!)
+        const spokeCount = isSprocket ? 6 : 5;
         ctx.strokeStyle = spokeColor;
-        ctx.lineWidth = 1.65;
-        for (let sp = 0; sp < 4; sp++) {
-          const ang = (Math.PI / 2) * sp;
+        ctx.lineWidth = Math.max(1.0, wr * 0.22);
+        ctx.lineCap = 'round';
+        for (let sp = 0; sp < spokeCount; sp++) {
+          const ang = (Math.PI * 2 * sp) / spokeCount;
           ctx.beginPath();
-          ctx.moveTo(Math.cos(ang) * (rimR * 0.22), Math.sin(ang) * (rimR * 0.22));
-          ctx.lineTo(Math.cos(ang) * rimR, Math.sin(ang) * rimR);
+          ctx.moveTo(Math.cos(ang) * (rimR * 0.25), Math.sin(ang) * (rimR * 0.25));
+          ctx.lineTo(Math.cos(ang) * (rimR * 0.96), Math.sin(ang) * (rimR * 0.96));
           ctx.stroke();
         }
         ctx.fillStyle = boltColor;
-        for (let bk = 0; bk < 4; bk++) {
-          const ba = (Math.PI / 2) * bk + Math.PI / 4;
+        for (let bk = 0; bk < spokeCount; bk++) {
+          const ba = (Math.PI * 2 * bk) / spokeCount + Math.PI / spokeCount;
           ctx.beginPath();
-          ctx.arc(Math.cos(ba) * (rimR * 0.66), Math.sin(ba) * (rimR * 0.66), 1.25, 0, Math.PI * 2);
+          ctx.arc(Math.cos(ba) * (rimR * 0.66), Math.sin(ba) * (rimR * 0.66), Math.max(0.75, wr * 0.16), 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // Glowing center hub
+        // Subtle biome energy hub glow
         if (hubGlow) {
-          const hg = ctx.createRadialGradient(0, 0, 0.3, 0, 0, wr * 0.72);
+          const hg = ctx.createRadialGradient(0, 0, 0.2, 0, 0, wr * 0.72);
           hg.addColorStop(0, hubGlow);
           hg.addColorStop(1, 'rgba(0,0,0,0)');
           ctx.fillStyle = hg;
@@ -2157,47 +2232,36 @@ export function drawEnemyTank(ctx, options = {}) {
           ctx.arc(0, 0, wr * 0.72, 0, Math.PI * 2);
           ctx.fill();
         }
+
+        // Center axle cap
         ctx.fillStyle = hubColor;
-        ctx.strokeStyle = 'rgba(9, 9, 11, 0.85)';
-        ctx.lineWidth = 0.85;
+        ctx.strokeStyle = '#09090b';
+        ctx.lineWidth = 0.8;
         ctx.beginPath();
-        ctx.arc(0, 0, Math.max(2.0, wr * 0.34), 0, Math.PI * 2);
+        ctx.arc(0, 0, Math.max(1.5, wr * 0.34), 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         ctx.restore();
       }
 
-      // Bold scrolling skin-tinted chain tread-link cleats wrapping along the lower track belt
-      const dashSpacing = 9.0;
-      const dashShift = ((effTrackOffset % dashSpacing) + dashSpacing) % dashSpacing;
+      // 3. Special front mechanical animations (buzz-saw, drill, twin ice saws, crusher & spiked roller!)
+      //    Cleanly freeze when `frozenFlag` is active so Frost locks the entire boss solid!
       ctx.save();
-      ctx.globalAlpha = 0.86;
-      ctx.strokeStyle = treadColor;
-      ctx.lineWidth = 2.6;
-      ctx.lineCap = 'round';
-      for (let lx = bw.xStart - 12 + dashShift; lx <= bw.xEnd + 12; lx += dashSpacing) {
-        const f = Math.max(0, Math.min(1, (lx - bw.xStart) / Math.max(1, trackSpanX)));
-        const ly = (bw.yStart + (bw.yEnd - bw.yStart) * f) + yLift + bw.r + (bw.treadY || 2) * 0.35;
-        ctx.beginPath();
-        ctx.moveTo(lx - 2.8, ly);
-        ctx.lineTo(lx + 2.8, ly - 0.65);
-        ctx.stroke();
-      }
-      ctx.restore();
-      ctx.restore(); // End track belt clip
+      ctx.translate(0, -effGroundPadPx);
+      const mechWheel = frozenFlag ? 0 : effWheelAngle;
+      const mechTime = frozenFlag ? 0 : time;
 
-      // Spinning metallic highlight arc along Wood Cutter's forward buzz-saw blade, Sand Driller's drill, or Sandstorm Colossus's crusher roller!
       if (arch.hasBuzzSaw) {
         const bs = arch.hasBuzzSaw;
         ctx.save();
         ctx.translate(bs.x, bs.y);
-        ctx.rotate(effWheelAngle * 1.9 + time * 7.5);
-        ctx.strokeStyle = 'rgba(254, 240, 138, 0.58)';
-        ctx.lineWidth = 1.4;
+        ctx.rotate(mechWheel * 1.9 + mechTime * 7.5);
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.68)';
+        ctx.lineWidth = 1.6;
         for (let si = 0; si < 4; si++) {
           const sa = (Math.PI / 2) * si;
           ctx.beginPath();
-          ctx.arc(0, 0, bs.r * 0.86, sa, sa + 0.36);
+          ctx.arc(0, 0, bs.r * 0.86, sa, sa + 0.42);
           ctx.stroke();
         }
         ctx.restore();
@@ -2206,9 +2270,9 @@ export function drawEnemyTank(ctx, options = {}) {
         const dr = arch.hasFrontDrill;
         ctx.save();
         ctx.translate(dr.x, dr.y);
-        const glintY = Math.sin(time * 24 + effWheelAngle * 2.5) * 6;
-        ctx.strokeStyle = 'rgba(254, 240, 138, 0.72)';
-        ctx.lineWidth = 1.6;
+        const glintY = Math.sin(mechTime * 24 + mechWheel * 2.5) * 6;
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.78)';
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.moveTo(-10, glintY * 0.6);
         ctx.lineTo(6, -glintY * 0.8);
@@ -2219,13 +2283,13 @@ export function drawEnemyTank(ctx, options = {}) {
         arch.hasTwinIceSaw.forEach((bs, idx) => {
           ctx.save();
           ctx.translate(bs.x, bs.y);
-          ctx.rotate((idx % 2 === 0 ? 1 : -1) * (effWheelAngle * 2.1 + time * 8.2));
-          ctx.strokeStyle = bs.color || 'rgba(224, 242, 254, 0.72)';
-          ctx.lineWidth = 1.4;
+          ctx.rotate((idx % 2 === 0 ? 1 : -1) * (mechWheel * 2.1 + mechTime * 8.2));
+          ctx.strokeStyle = bs.color || 'rgba(224, 242, 254, 0.78)';
+          ctx.lineWidth = 1.5;
           for (let si = 0; si < 4; si++) {
             const sa = (Math.PI / 2) * si;
             ctx.beginPath();
-            ctx.arc(0, 0, bs.r * 0.86, sa, sa + 0.36);
+            ctx.arc(0, 0, bs.r * 0.86, sa, sa + 0.4);
             ctx.stroke();
           }
           ctx.restore();
@@ -2235,48 +2299,44 @@ export function drawEnemyTank(ctx, options = {}) {
         const cr = arch.hasCrusherRoller;
         ctx.save();
         ctx.translate(cr.x, cr.y);
-        ctx.rotate(effWheelAngle * 1.4 + time * 4.5);
-        ctx.strokeStyle = cr.color || 'rgba(253, 224, 71, 0.42)';
-        ctx.lineWidth = 1.6;
+        ctx.rotate(mechWheel * 1.4 + mechTime * 4.5);
+        ctx.strokeStyle = cr.color || 'rgba(253, 224, 71, 0.55)';
+        ctx.lineWidth = 1.7;
         for (let ci = 0; ci < 5; ci++) {
           const ca = (Math.PI * 2 * ci) / 5;
           ctx.beginPath();
-          ctx.arc(0, 0, cr.r * 0.72, ca, ca + 0.32);
+          ctx.arc(0, 0, cr.r * 0.72, ca, ca + 0.34);
           ctx.stroke();
         }
         ctx.restore();
       }
-      // Continuous front spiked iron roller drum (Final Mega-Boss Fortress, synced to slope & rollerPhase!)
       if (arch.hasSpikedRoller) {
         const sr = arch.hasSpikedRoller;
-        const rp = rollerPhase || (time * 1.8);
+        const rp = frozenFlag ? (rollerPhase || 0) : (rollerPhase || (time * 1.8));
         const drumW = sr.w || 50;
         const drumR = sr.r || 22;
         ctx.save();
         ctx.translate(sr.x, sr.y);
-        // Clip strictly over front roller silhouette so teeth & ribs scroll cleanly along the drum face!
         ctx.beginPath();
         ctx.ellipse(0, 0, drumW * 0.56, drumR * 0.96, 0, 0, Math.PI * 2);
         ctx.clip();
 
-        // Rotating iron drum rib highlights & dark grooves scrolling downward with rollerPhase
         const ribCount = 6;
         for (let ri = 0; ri < ribCount; ri++) {
           const theta = ((ri / ribCount) * Math.PI * 2 + rp) % (Math.PI * 2);
           const ry = Math.sin(theta) * (drumR * 0.85);
           const front = Math.cos(theta);
           if (front > -0.25) {
-            ctx.strokeStyle = front > 0.45 ? 'rgba(254, 240, 138, 0.58)' : 'rgba(24, 24, 27, 0.55)';
+            ctx.strokeStyle = front > 0.45 ? 'rgba(254, 240, 138, 0.65)' : 'rgba(24, 24, 27, 0.55)';
             ctx.lineWidth = front > 0.45 ? 1.8 : 2.2;
             ctx.beginPath();
             ctx.moveTo(-drumW * 0.54, ry);
             ctx.lineTo(drumW * 0.54, ry + 1.5);
             ctx.stroke();
 
-            // Scrolling steel spike glints across the 5 ribbed roller rings
             for (let ring = 0; ring < 5; ring++) {
               const rx = -drumW * 0.44 + ring * (drumW * 0.22);
-              ctx.fillStyle = front > 0.5 ? 'rgba(251, 146, 60, 0.82)' : 'rgba(203, 213, 225, 0.52)';
+              ctx.fillStyle = front > 0.5 ? 'rgba(251, 146, 60, 0.88)' : 'rgba(203, 213, 225, 0.58)';
               ctx.beginPath();
               ctx.moveTo(rx - 2.4, ry);
               ctx.lineTo(rx, ry + (ry > 0 ? 5.2 : -5.2));
@@ -2299,9 +2359,9 @@ export function drawEnemyTank(ctx, options = {}) {
         `${cacheKey}:spr`,
         maskW,
         maskH,
-        `s|${statusTag}|${activeFlashBucket}|${tintColor}|${enemySprite.src}`,
+        `s|${statusTag}|${activeFlashBucket}|${tintColor}|${srcW}|${enemySprite.src}`,
         (tctx, ox, oy) => {
-          tctx.drawImage(enemySprite, 0, 0, enemySprite.naturalWidth, cropY, ox - drawW / 2, oy - hullDrawH, drawW, hullDrawH);
+          tctx.drawImage(sharpEnemy, 0, 0, srcW, cropY, ox - drawW / 2, oy - hullDrawH, drawW, hullDrawH);
         },
         tintColor,
         1.0
