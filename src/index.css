@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@import "./styles/global.css";
+@import "./styles/buttons/primaryBtn.css";
+@import "./styles/buttons/iconBtn.css";
+@import "./styles/buttons/weaponBtn.css";
+@import "./styles/lobby.css";
+@import "./styles/hud.css";
+@import "./styles/animations.css";

@@ -1,0 +1,1036 @@
+@keyframes tkpShimmer {
+
+  0%,
+  40% {
+    left: -120%;
+  }
+
+  75%,
+  100% {
+    left: 160%;
+  }
+}
+
+@keyframes battlePulse {
+
+  0%,
+  100% {
+    box-shadow: 0 8px 0 #9a3412, 0 0 26px rgba(251, 146, 60, 0.65), 0 12px 30px rgba(0, 0, 0, 0.35);
+    transform: scale(1);
+  }
+
+  50% {
+    box-shadow: 0 8px 0 #9a3412, 0 0 42px rgba(253, 224, 71, 0.85), 0 14px 36px rgba(0, 0, 0, 0.4);
+    transform: scale(1.03);
+  }
+}
+
+@keyframes modalPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.86) translateY(16px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes floatSlow {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes dangerFlash {
+
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  50% {
+    opacity: 0.42;
+  }
+}
+
+/* LoginAndLoader shimmer & shine sweep animations */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+@keyframes sweep {
+  0% {
+    left: -60%;
+  }
+
+  45%,
+  100% {
+    left: 130%;
+  }
+}
+
+.animate-shimmer {
+  animation: shimmer 1.4s infinite linear;
+}
+
+.animate-sweep {
+  animation: sweep 2.8s infinite ease-in-out;
+}
+
+@keyframes tankIdle {
+
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-4px) rotate(-0.5deg);
+  }
+}
+
+.animate-tank-idle {
+  animation: tankIdle 2.2s ease-in-out infinite;
+}
+
+/* TankersGarage directional slide + scale + fade entrance animations */
+@keyframes tankEnterRight {
+  0% {
+    opacity: 0;
+    transform: translateX(60px) scale(0.88);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes tankEnterLeft {
+  0% {
+    opacity: 0;
+    transform: translateX(-60px) scale(0.88);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes statReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Grounded TankersGarage mechanical engine chug (anchored firmly at treads!) */
+@keyframes tankEnginePulse {
+
+  0%,
+  100% {
+    transform: translateY(0) scaleX(1) scaleY(1);
+  }
+
+  20% {
+    transform: translateY(-0.8px) scaleX(1.003) scaleY(0.992);
+  }
+
+  45% {
+    transform: translateY(0) scaleX(0.998) scaleY(1.008);
+  }
+
+  70% {
+    transform: translateY(-1px) scaleX(1.004) scaleY(0.994);
+  }
+}
+
+/* Heavy rolling/braking entrance on tank switch (anchored at bottom treads) */
+@keyframes tankBrakeRight {
+  0% {
+    opacity: 0;
+    transform: translateX(100px) rotate(0deg);
+  }
+
+  58% {
+    opacity: 1;
+    transform: translateX(-6px) rotate(-3.2deg);
+  }
+
+  78% {
+    opacity: 1;
+    transform: translateX(2px) rotate(2deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+@keyframes tankBrakeLeft {
+  0% {
+    opacity: 0;
+    transform: translateX(-100px) rotate(0deg);
+  }
+
+  58% {
+    opacity: 1;
+    transform: translateX(6px) rotate(3.2deg);
+  }
+
+  78% {
+    opacity: 1;
+    transform: translateX(-2px) rotate(-2deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+/* Brief heavy-stop micro screen shake */
+@keyframes garageStopShake {
+
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+
+  20% {
+    transform: translate(-3px, 2px);
+  }
+
+  45% {
+    transform: translate(3px, -2px);
+  }
+
+  70% {
+    transform: translate(-2px, 1px);
+  }
+}
+
+/* Exhaust smoke puffs & brake dust puffs */
+@keyframes exhaustPuff {
+  0% {
+    opacity: 0.65;
+    transform: translate(0, 0) scale(0.5);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-48px, -38px) scale(2.1);
+  }
+}
+
+@keyframes brakeDustLeft {
+  0% {
+    opacity: 0.72;
+    transform: translate(0, 0) scale(0.6);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-54px, -16px) scale(1.9);
+  }
+}
+
+@keyframes brakeDustRight {
+  0% {
+    opacity: 0.72;
+    transform: translate(0, 0) scale(0.6);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(54px, -14px) scale(1.9);
+  }
+}
+
+/* Commander greeting / ready cue badge */
+@keyframes cuePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) translateY(10px) rotate(-6deg);
+  }
+
+  20% {
+    opacity: 1;
+    transform: scale(1.1) translateY(-2px) rotate(2deg);
+  }
+
+  34%,
+  78% {
+    opacity: 1;
+    transform: scale(1) translateY(0) rotate(0deg);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(0.9) translateY(-8px) rotate(0deg);
+  }
+}
+
+@keyframes levelPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.76);
+  }
+
+  70% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.04);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes splitCardIn {
+  0% {
+    opacity: 0;
+    transform: translateX(-34px) scale(0.94);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+/* Lobby hero tank showoff recoil, muzzle flash & aura pulse */
+@keyframes lobbyTankRecoil {
+  0% {
+    transform: translateX(0) rotate(0deg);
+  }
+
+  16% {
+    transform: translateX(-16px) rotate(-2.8deg);
+  }
+
+  42% {
+    transform: translateX(6px) rotate(1.4deg);
+  }
+
+  68% {
+    transform: translateX(-2px) rotate(-0.5deg);
+  }
+
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+@keyframes lobbyMuzzleFlash {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) translateX(0);
+  }
+
+  18% {
+    opacity: 1;
+    transform: scale(1.28) translateX(10px);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(0.6) translateX(44px);
+  }
+}
+
+@keyframes lobbyFloorGlow {
+
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.85;
+    transform: scale(1.08);
+  }
+}
+
+/* Coins economy unlock shower, deduction & aura animations */
+
+@keyframes coinBurstFly {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.55) rotate(0deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--cx)), calc(-50% + var(--cy))) scale(1.15) rotate(220deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--cx) * 1.18), calc(-50% + var(--cy) + 64px)) scale(0.7) rotate(420deg);
+  }
+}
+
+.coin-burst-fly {
+  animation: coinBurstFly 920ms cubic-bezier(0.18, 0.78, 0.3, 1) forwards;
+}
+
+@keyframes coinSpendPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.8);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -34px) scale(0.95);
+  }
+}
+
+.coin-spend-pop {
+  animation: coinSpendPop 1150ms ease-out forwards;
+}
+
+@keyframes unlockAuraRing {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.75);
+  }
+}
+
+.unlock-aura-ring {
+  animation: unlockAuraRing 720ms cubic-bezier(0.12, 0.8, 0.25, 1) forwards;
+}
+
+/* Coins economy UI animations */
+@keyframes coinSpin {
+  0% {
+    transform: rotateY(0deg);
+  }
+
+  100% {
+    transform: rotateY(360deg);
+  }
+}
+
+@keyframes btnShake {
+
+  0%,
+  100% {
+    transform: skewX(-14deg) translateX(0);
+  }
+
+  20% {
+    transform: skewX(-14deg) translateX(-7px);
+  }
+
+  40% {
+    transform: skewX(-14deg) translateX(7px);
+  }
+
+  60% {
+    transform: skewX(-14deg) translateX(-5px);
+  }
+
+  80% {
+    transform: skewX(-14deg) translateX(4px);
+  }
+}
+
+@keyframes buyPulse {
+
+  0%,
+  100% {
+    box-shadow: 0 8px 24px rgba(245, 158, 11, 0.55), 0 0 18px rgba(253, 224, 71, 0.45);
+  }
+
+  50% {
+    box-shadow: 0 8px 30px rgba(245, 158, 11, 0.8), 0 0 32px rgba(253, 224, 71, 0.85);
+  }
+}
+
+@keyframes coinPopup {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) translateY(14px);
+  }
+
+  35% {
+    opacity: 1;
+    transform: scale(1.12) translateY(-4px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes purchaseSpark {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.3);
+  }
+}
+
+/* MissilesPage tick mark bounce & max-3 shake */
+@keyframes tickPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.35) rotate(-25deg);
+  }
+
+  65% {
+    opacity: 1;
+    transform: scale(1.22) rotate(8deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes cardShake {
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  20% {
+    transform: translateX(-7px);
+  }
+
+  40% {
+    transform: translateX(7px);
+  }
+
+  60% {
+    transform: translateX(-5px);
+  }
+
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes tiltPhone {
+
+  0%,
+  15% {
+    transform: rotate(0deg);
+  }
+
+  50%,
+  70% {
+    transform: rotate(-90deg);
+  }
+
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.rotate-phone-anim {
+  animation: tiltPhone 2.4s ease-in-out infinite;
+}
+
+@keyframes confettiDrop {
+  0% {
+    transform: translateY(-20px) rotate(0deg);
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateY(360px) rotate(540deg);
+    opacity: 0;
+  }
+}
+
+.confetti-piece {
+  animation: confettiDrop 2.6s ease-in infinite;
+}
+
+/* ===== Dolby Beast Test-Fire & Cinematic Missile Pass VFX ===== */
+@keyframes testFireShake {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+
+  12% {
+    transform: translate(-11px, 5px) rotate(-0.6deg);
+  }
+
+  26% {
+    transform: translate(10px, -6px) rotate(0.55deg);
+  }
+
+  40% {
+    transform: translate(-8px, 4px) rotate(-0.35deg);
+  }
+
+  56% {
+    transform: translate(6px, -3px) rotate(0.25deg);
+  }
+
+  74% {
+    transform: translate(-3px, 2px) rotate(-0.1deg);
+  }
+
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+}
+
+.test-fire-shake {
+  animation: testFireShake 440ms cubic-bezier(0.22, 0.9, 0.32, 1);
+}
+
+@keyframes testFireFlash {
+  0% {
+    opacity: 0;
+  }
+
+  12% {
+    opacity: 0.52;
+  }
+
+  38% {
+    opacity: 0.24;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+.test-fire-flash {
+  animation: testFireFlash 340ms ease-out forwards;
+}
+
+@keyframes testFireRecoil {
+  0% {
+    transform: translateX(0) rotate(0deg) scale(1);
+  }
+
+  18% {
+    transform: translateX(-28px) rotate(-2.4deg) scale(0.985, 1.02);
+  }
+
+  48% {
+    transform: translateX(7px) rotate(0.7deg) scale(1.01, 0.995);
+  }
+
+  75% {
+    transform: translateX(-3px) rotate(-0.25deg) scale(1);
+  }
+
+  100% {
+    transform: translateX(0) rotate(0deg) scale(1);
+  }
+}
+
+.test-fire-recoil {
+  animation: testFireRecoil 440ms cubic-bezier(0.2, 0.85, 0.3, 1);
+}
+
+@keyframes muzzleBlastMega {
+  0% {
+    transform: scale(0.35) rotate(-8deg);
+    opacity: 0.98;
+  }
+
+  30% {
+    transform: scale(1.38) rotate(4deg);
+    opacity: 1;
+  }
+
+  100% {
+    transform: scale(1.85) rotate(8deg);
+    opacity: 0;
+  }
+}
+
+.muzzle-blast-mega {
+  animation: muzzleBlastMega 340ms ease-out forwards;
+}
+
+@keyframes cinematicMissilePass {
+  0% {
+    transform: translate(-18vw, 6vh) scale(0.42) rotate(-3deg);
+    opacity: 0;
+  }
+
+  12% {
+    transform: translate(6vw, 2vh) scale(0.85) rotate(-2deg);
+    opacity: 1;
+  }
+
+  52% {
+    transform: translate(52vw, -4vh) scale(1.55) rotate(-1deg);
+    opacity: 1;
+  }
+
+  88% {
+    transform: translate(102vw, -8vh) scale(1.95) rotate(0deg);
+    opacity: 0.92;
+  }
+
+  100% {
+    transform: translate(122vw, -10vh) scale(2.05) rotate(1deg);
+    opacity: 0;
+  }
+}
+
+.cinematic-missile-pass {
+  animation: cinematicMissilePass 660ms cubic-bezier(0.25, 0.65, 0.45, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes missileHeatPulse {
+
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+
+  50% {
+    transform: scale(1.22);
+    opacity: 1;
+  }
+}
+
+.missile-heat-glow {
+  animation: missileHeatPulse 90ms ease-in-out infinite;
+}
+
+@keyframes missileSmokePuff {
+  0% {
+    transform: translate(0, 0) scale(0.45);
+    opacity: 0.82;
+  }
+
+  100% {
+    transform: translate(-120px, -24px) scale(2.1);
+    opacity: 0;
+  }
+}
+
+.missile-smoke-puff {
+  animation: missileSmokePuff 520ms ease-out forwards;
+}
+
+@keyframes uiSparkFly {
+  0% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate(var(--sx, 120px), var(--sy, -60px)) scale(0.15) rotate(180deg);
+    opacity: 0;
+  }
+}
+
+.ui-spark-fly {
+  animation: uiSparkFly 560ms cubic-bezier(0.12, 0.72, 0.25, 1) forwards;
+}
+
+@keyframes equipSparkle {
+  0% {
+    transform: translate(0, 0) scale(0.4) rotate(0deg);
+    opacity: 1;
+  }
+
+  55% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate(var(--ex, 24px), var(--ey, -24px)) scale(1.1) rotate(120deg);
+    opacity: 0;
+  }
+}
+
+.equip-sparkle {
+  animation: equipSparkle 520ms ease-out forwards;
+}
+
+@keyframes radarSweep {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fireHeatPulse {
+
+  0%,
+  100% {
+    box-shadow:
+      0 6px 0 #450a0a,
+      0 0 18px rgba(249, 115, 22, 0.65),
+      inset 0 2px 6px rgba(255, 255, 255, 0.4);
+  }
+
+  50% {
+    box-shadow:
+      0 6px 0 #450a0a,
+      0 0 30px rgba(251, 146, 60, 0.92),
+      0 0 44px rgba(239, 68, 68, 0.48),
+      inset 0 2px 8px rgba(255, 255, 255, 0.58);
+  }
+}
+
+@keyframes threatPulse {
+
+  0%,
+  100% {
+    box-shadow: 0 0 0 rgba(239, 68, 68, 0);
+  }
+
+  50% {
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.55);
+  }
+}
+
+@keyframes finalBorderGlow {
+
+  0%,
+  100% {
+    filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.38));
+  }
+
+  50% {
+    filter: drop-shadow(0 0 14px rgba(239, 68, 68, 0.62));
+  }
+}
+
+/* Full-bleed Missile Card explosive sunburst & shockwave rings */
+@keyframes cardBurstSpin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes cardRingPulse {
+
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(0.92);
+    opacity: 0.72;
+  }
+
+  50% {
+    transform: translate(-50%, -50%) scale(1.1);
+    opacity: 0.96;
+  }
+}
+
+/* Big Green WINNER Stamp slam-in celebration (NO popup win table!) */
+@keyframes winnerStampSlam {
+  0% {
+    opacity: 0;
+    transform: scale(3.1) rotate(-18deg) translateY(-60px);
+  }
+
+  52% {
+    opacity: 1;
+    transform: scale(0.9) rotate(-6deg) translateY(0);
+  }
+
+  72% {
+    opacity: 1;
+    transform: scale(1.07) rotate(-8deg) translateY(0);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-7deg) translateY(0);
+  }
+}
+
+.winner-stamp {
+  animation: winnerStampSlam 580ms cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+}
+
+@keyframes winnerStarPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.15) rotate(-35deg) translateY(20px);
+  }
+
+  65% {
+    opacity: 1;
+    transform: scale(1.32) rotate(8deg) translateY(-4px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg) translateY(0);
+  }
+}
+
+.winner-star-pop {
+  opacity: 0;
+  animation: winnerStarPop 480ms cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+}
+
+@keyframes winnerBtnsFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) scale(0.94);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.winner-btns-in {
+  opacity: 0;
+  animation: winnerBtnsFadeUp 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Falling colorful celebration paper strips (full-screen confetti rain!) */
+@keyframes paperConfettiFall {
+  0% {
+    transform: translate3d(0, -12vh, 0) rotateX(0deg) rotateZ(0deg);
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 1;
+  }
+
+  50% {
+    transform: translate3d(38px, 50vh, 0) rotateX(340deg) rotateZ(180deg);
+  }
+
+  100% {
+    transform: translate3d(-24px, 112vh, 0) rotateX(720deg) rotateZ(360deg);
+    opacity: 0.92;
+  }
+}
+
+.paper-confetti {
+  animation-name: paperConfettiFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+/* Armored BattleHealthHUD animations (strictly GPU transform/opacity) */
+@keyframes battleBarShimmer {
+  0% {
+    transform: translateX(-140%);
+  }
+
+  100% {
+    transform: translateX(360%);
+  }
+}
+
+@keyframes battleBarShimmerRev {
+  0% {
+    transform: translateX(360%);
+  }
+
+  100% {
+    transform: translateX(-140%);
+  }
+}
+
+@keyframes battleCrestEnergy {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes battleHudHit {
+  0% {
+    transform: translateX(0);
+  }
+
+  25% {
+    transform: translateX(-4px);
+  }
+
+  55% {
+    transform: translateX(4px);
+  }
+
+  80% {
+    transform: translateX(-2px);
+  }
+
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.battle-bar-shimmer {
+  animation: battleBarShimmer 2.8s linear infinite;
+  will-change: transform;
+}
+
+.battle-bar-shimmer-rev {
+  animation: battleBarShimmerRev 2.8s linear infinite;
+  will-change: transform;
+}
+
+.battle-crest-energy {
+  animation: battleCrestEnergy 2.1s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.battle-hud-hit {
+  animation: battleHudHit 220ms ease-out;
+}

@@ -1,0 +1,29 @@
+.card-shake {
+  animation: cardShake 340ms ease-in-out;
+}
+
+.hud-weapon-card {
+  position: relative;
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.94) 0%, rgba(15, 23, 42, 0.98) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.7),
+    0 3px 0 #090d12;
+  transition: transform 0.12s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.hud-weapon-card-active {
+  box-shadow:
+    0 0 14px var(--hud-glow, rgba(251, 191, 36, 0.75)),
+    inset 0 0 10px var(--hud-glow-soft, rgba(251, 191, 36, 0.28)),
+    0 3px 0 #090d12;
+  transform: translateY(-2px);
+}
+
+.card-sunburst {
+  animation: cardBurstSpin 18s linear infinite;
+}
+
+.card-ring-pulse {
+  animation: cardRingPulse 2s ease-in-out infinite;
+}

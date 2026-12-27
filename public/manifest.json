@@ -1,0 +1,33 @@
+{
+  "name": "Tankz - made by chakri",
+  "short_name": "Tankz",
+  "description": "2D side-scrolling tank warfare arcade game with zig-zag hills, bosses, and 5 upgradeable tankers.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#0d182d",
+  "theme_color": "#3f6ef7",
+  "categories": ["games", "arcade", "action"],
+  "icons": [
+    {
+      "src": "/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

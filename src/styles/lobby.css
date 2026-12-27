@@ -1,0 +1,131 @@
+.modal-pop {
+  animation: modalPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.float-slow {
+  animation: floatSlow 3.4s ease-in-out infinite;
+}
+
+.tank-enter-right {
+  animation: tankEnterRight 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.tank-enter-left {
+  animation: tankEnterLeft 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.stat-reveal {
+  animation: statReveal 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-tank-engine-pulse {
+  transform-origin: bottom center;
+  animation: tankEnginePulse 0.42s ease-in-out infinite;
+}
+
+.tank-brake-right {
+  transform-origin: bottom center;
+  animation: tankBrakeRight 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.tank-brake-left {
+  transform-origin: bottom center;
+  animation: tankBrakeLeft 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.garage-shake {
+  animation: garageStopShake 210ms ease-out;
+}
+
+.exhaust-puff {
+  animation: exhaustPuff 1.15s ease-out infinite;
+}
+
+.brake-dust-left {
+  animation: brakeDustLeft 520ms ease-out forwards;
+}
+
+.brake-dust-right {
+  animation: brakeDustRight 520ms ease-out forwards;
+}
+
+.commander-cue {
+  animation: cuePop 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.level-pop {
+  opacity: 0;
+  animation: levelPopIn 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.split-card-in {
+  animation: splitCardIn 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.lobby-recoil {
+  transform-origin: bottom center;
+  animation: lobbyTankRecoil 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.lobby-muzzle {
+  animation: lobbyMuzzleFlash 360ms ease-out forwards;
+}
+
+.lobby-floor-glow {
+  animation: lobbyFloorGlow 2.4s ease-in-out infinite;
+}
+
+.coin-spin {
+  animation: coinSpin 1.8s linear infinite;
+}
+
+.coin-popup {
+  animation: coinPopup 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.purchase-spark {
+  animation: purchaseSpark 720ms ease-out forwards;
+}
+
+/* ===== Lobby Safe-Area Insets & Mobile Landscape Scaling ===== */
+.lobby-safe-top {
+  padding-top: max(clamp(0.5rem, 1.8vh, 1.25rem), env(safe-area-inset-top));
+  padding-left: max(clamp(0.65rem, 2vw, 1.25rem), env(safe-area-inset-left));
+  padding-right: max(clamp(0.65rem, 2vw, 1.25rem), env(safe-area-inset-right));
+}
+
+.lobby-safe-left {
+  left: max(clamp(0.75rem, 2.4vw, 1.75rem), env(safe-area-inset-left));
+}
+
+.lobby-safe-br {
+  bottom: max(clamp(0.7rem, 2.2vh, 1.5rem), env(safe-area-inset-bottom));
+  right: max(clamp(0.75rem, 2.4vw, 1.75rem), env(safe-area-inset-right));
+}
+
+.lobby-nav-btn {
+  width: clamp(9.25rem, 19vw, 13rem);
+}
+
+.lobby-tankers-btn {
+  width: clamp(10.25rem, 21vw, 14rem);
+}
+
+.lobby-battle-btn {
+  width: clamp(10.5rem, 22vw, 16rem);
+}
+
+@media (max-height: 460px) {
+  .lobby-nav-stack {
+    gap: 0.55rem !important;
+    top: 56% !important;
+  }
+  .lobby-nav-btn {
+    padding-top: 0.45rem !important;
+    padding-bottom: 0.45rem !important;
+  }
+  .lobby-battle-btn {
+    padding-top: 0.55rem !important;
+    padding-bottom: 0.55rem !important;
+  }
+}

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e3a5f"/>
+      <stop offset="55%" stop-color="#0f253c"/>
+      <stop offset="100%" stop-color="#0a1624"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="45%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="tankGreen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#86efac"/>
+      <stop offset="45%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#15803d"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="38%" r="45%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#bg)"/>
+  <circle cx="256" cy="195" r="210" fill="url(#glow)"/>
+  <path d="M0 370 Q110 315 240 355 T512 340 L512 512 L0 512 Z" fill="#14532d"/>
+  <path d="M0 400 Q150 365 300 400 T512 385 L512 512 L0 512 Z" fill="#166534"/>
+  <!-- Cute chunky tank emblem -->
+  <g transform="translate(88, 255)">
+    <!-- Cannon -->
+    <rect x="200" y="34" width="132" height="26" rx="10" transform="rotate(-14 200 47)" fill="#475569" stroke="#0f172a" stroke-width="8"/>
+    <rect x="315" y="4" width="28" height="36" rx="8" transform="rotate(-14 329 22)" fill="#f59e0b" stroke="#0f172a" stroke-width="7"/>
+    <!-- Turret -->
+    <path d="M98 76 C100 22 222 22 228 76 Z" fill="url(#tankGreen)" stroke="#0f172a" stroke-width="9"/>
+    <!-- Commander helmet -->
+    <circle cx="163" cy="24" r="21" fill="#fde68a" stroke="#0f172a" stroke-width="7"/>
+    <path d="M140 22 C142 -2 184 -2 186 22 Z" fill="#15803d" stroke="#0f172a" stroke-width="7"/>
+    <rect x="148" y="13" width="30" height="10" rx="5" fill="#38bdf8" stroke="#0f172a" stroke-width="4"/>
+    <!-- Hull -->
+    <rect x="34" y="68" width="256" height="58" rx="22" fill="url(#tankGreen)" stroke="#0f172a" stroke-width="9"/>
+    <rect x="64" y="82" width="196" height="14" rx="7" fill="#bbf7d0" opacity="0.45"/>
+    <!-- Star badge -->
+    <polygon points="162,82 169,96 184,98 173,109 176,124 162,116 148,124 151,109 140,98 155,96" fill="#facc15" stroke="#0f172a" stroke-width="4"/>
+    <!-- Treads -->
+    <rect x="26" y="106" width="272" height="54" rx="27" fill="#334155" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="62" cy="133" r="16" fill="#94a3b8" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="112" cy="133" r="16" fill="#94a3b8" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="162" cy="133" r="16" fill="#94a3b8" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="212" cy="133" r="16" fill="#94a3b8" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="262" cy="133" r="16" fill="#94a3b8" stroke="#0f172a" stroke-width="6"/>
+  </g>
+  <!-- Bold TKP Header -->
+  <text x="256" y="168" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-weight="900" font-size="136" letter-spacing="8" fill="url(#metal)" stroke="#0f172a" stroke-width="14" paint-order="stroke">TKP</text>
+  <text x="256" y="220" text-anchor="middle" font-family="'Trebuchet MS', sans-serif" font-weight="800" font-size="44" letter-spacing="12" fill="#e0f2fe" stroke="#0f172a" stroke-width="8" paint-order="stroke">games</text>
+</svg>

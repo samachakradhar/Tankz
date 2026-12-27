@@ -1,0 +1,108 @@
+.danger-flash {
+  animation: dangerFlash 0.65s ease-in-out infinite;
+}
+
+/* ===== Heavy-Duty Tactical Steel HUD & War-Zone Hardware ===== */
+.hud-panel {
+  position: relative;
+  background: var(--hud-bg, linear-gradient(180deg, rgba(56, 65, 76, 0.94) 0%, rgba(28, 34, 42, 0.96) 55%, rgba(16, 20, 26, 0.98) 100%));
+  border: 2.5px solid var(--hud-border, #64748b);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.55),
+    0 4px 0 #090d12,
+    0 8px 18px rgba(0, 0, 0, 0.52);
+}
+
+.hud-panel::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 40%, rgba(0, 0, 0, 0.18) 100%);
+}
+
+.hud-seg-overlay {
+  background-image: repeating-linear-gradient(90deg,
+      transparent 0px,
+      transparent 10px,
+      rgba(9, 13, 18, 0.72) 10px,
+      rgba(9, 13, 18, 0.72) 12px);
+}
+
+.hud-threat-pulse {
+  animation: threatPulse 1.4s ease-in-out infinite;
+}
+
+/* Stage-matched HUD special silhouettes (Forest purple brackets, Snow icicles, City neon chamfer, Final gold crown) */
+.hud-city-neon {
+  box-shadow:
+    inset 0 1px 0 rgba(34, 211, 238, 0.5),
+    inset 0 -1px 0 rgba(232, 121, 249, 0.45),
+    0 0 14px rgba(34, 211, 238, 0.35),
+    0 0 24px rgba(232, 121, 249, 0.22),
+    0 4px 0 #090616 !important;
+}
+
+.hud-final-crown {
+  box-shadow:
+    inset 0 1px 0 rgba(253, 224, 71, 0.65),
+    inset 0 -2px 6px rgba(153, 27, 27, 0.45),
+    0 0 18px rgba(251, 191, 36, 0.42),
+    0 0 28px rgba(239, 68, 68, 0.25),
+    0 4px 0 #090d12 !important;
+}
+
+.final-aura {
+  animation: finalBorderGlow 2.4s ease-in-out infinite;
+}
+
+/* ===== Responsive Safe-Area Insets & Fluid Clamp() Layout ===== */
+.hud-safe-top {
+  padding-top: max(clamp(0.25rem, 0.9vh, 0.5rem), env(safe-area-inset-top));
+  padding-left: max(clamp(0.35rem, 1.2vw, 0.75rem), env(safe-area-inset-left));
+  padding-right: max(clamp(0.35rem, 1.2vw, 0.75rem), env(safe-area-inset-right));
+}
+
+.hud-safe-center {
+  top: max(clamp(0.25rem, 0.9vh, 0.5rem), env(safe-area-inset-top));
+}
+
+.hud-safe-bottom {
+  padding-bottom: max(clamp(0.3rem, 1vh, 0.625rem), env(safe-area-inset-bottom));
+  padding-left: max(clamp(0.45rem, 1.5vw, 0.9rem), env(safe-area-inset-left));
+  padding-right: max(clamp(0.45rem, 1.5vw, 0.9rem), env(safe-area-inset-right));
+}
+
+.hud-bar-slot {
+  width: clamp(144px, 39vw, 440px);
+}
+
+/* Compact tactical controls on short mobile landscape viewports (e.g. 640×360 – 915×412) */
+@media (max-height: 460px) {
+  .hud-pedal-left {
+    width: 2.85rem !important;
+    height: 2.95rem !important;
+  }
+  .hud-pedal-right {
+    width: 2.85rem !important;
+    height: 3.35rem !important;
+  }
+  .hud-weapon-card {
+    width: 3.65rem !important;
+    height: 3.65rem !important;
+  }
+  .hud-shield-btn {
+    width: 3.35rem !important;
+    height: 3.35rem !important;
+  }
+  .hud-joy {
+    width: 3.65rem !important;
+    height: 3.65rem !important;
+  }
+  .hud-fire-btn {
+    width: 3.7rem !important;
+    height: 3.7rem !important;
+  }
+}
