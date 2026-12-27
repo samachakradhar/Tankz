@@ -115,6 +115,29 @@
   width: clamp(10.5rem, 22vw, 16rem);
 }
 
+@media (pointer: coarse) {
+  .lobby-nav-stack {
+    align-items: flex-start !important;
+    gap: 0.7rem !important;
+  }
+  .lobby-nav-btn,
+  .lobby-tankers-btn {
+    width: clamp(9.5rem, 22vw, 12.25rem) !important;
+    height: 3.35rem !important;
+    margin: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .lobby-tankers-img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: fill !important;
+  }
+}
+
 @media (max-height: 460px) {
   .lobby-topbar-badges {
     flex-wrap: nowrap !important;
@@ -131,12 +154,25 @@
     max-height: 290px !important;
   }
   .lobby-nav-stack {
-    gap: 0.5rem !important;
+    align-items: flex-start !important;
+    gap: 0.7rem !important;
     top: 56% !important;
   }
-  .lobby-nav-btn {
-    padding-top: 0.42rem !important;
-    padding-bottom: 0.42rem !important;
+  .lobby-nav-btn,
+  .lobby-tankers-btn {
+    width: 9.75rem !important;
+    height: 3.25rem !important;
+    margin: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .lobby-tankers-img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: fill !important;
   }
   .lobby-battle-btn {
     padding-top: 0.5rem !important;
@@ -153,11 +189,12 @@
     max-height: 250px !important;
   }
   .lobby-nav-stack {
-    gap: 0.38rem !important;
+    gap: 0.55rem !important;
     top: 58% !important;
   }
-  .lobby-nav-btn {
-    padding-top: 0.32rem !important;
-    padding-bottom: 0.32rem !important;
+  .lobby-nav-btn,
+  .lobby-tankers-btn {
+    width: 9.1rem !important;
+    height: 2.9rem !important;
   }
 }

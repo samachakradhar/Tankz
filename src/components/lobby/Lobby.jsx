@@ -618,7 +618,7 @@ export default function Lobby({
       </div>
 
       {/* LEFT-SIDE MIDDLE PARALLELOGRAM BUTTONS */}
-      <aside className="lobby-safe-left lobby-nav-stack absolute top-1/2 z-20 flex -translate-y-1/2 flex-col gap-3.5 sm:gap-5">
+      <aside className="lobby-safe-left lobby-nav-stack absolute top-1/2 z-20 flex -translate-y-1/2 flex-col items-stretch gap-3.5 sm:gap-5">
         <button
           onClick={onOpenStages}
           className="lobby-nav-btn group relative overflow-hidden border-2 border-black border-b-[5px] ring-2 ring-inset ring-sky-400 bg-slate-900 py-2.5 sm:py-3.5 text-center shadow-[0_8px_20px_rgba(0,0,0,0.65)] transition hover:translate-x-1 hover:brightness-110 active:translate-y-1 active:border-b-2 cursor-pointer"
@@ -650,13 +650,13 @@ export default function Lobby({
         <button
           onClick={onOpenGarage}
           aria-label="Tankers — 5 Tanks • Upgrade"
-          className="lobby-tankers-btn group relative overflow-visible bg-transparent border-0 p-0 -my-1.5 sm:-my-2 transition hover:translate-x-1 hover:brightness-110 active:translate-y-1 cursor-pointer"
+          className="lobby-tankers-btn group relative flex items-center justify-center overflow-visible bg-transparent border-0 p-0 -my-1.5 sm:-my-2 transition hover:translate-x-1 hover:brightness-110 active:translate-y-1 cursor-pointer"
         >
           <img
             src="/assets/lobby-tankers-btn.webp"
             alt="Tankers — 5 Tanks • Upgrade"
             draggable={false}
-            className="block w-full h-auto drop-shadow-[0_10px_22px_rgba(0,0,0,0.68)]"
+            className="lobby-tankers-img block w-full h-auto drop-shadow-[0_10px_22px_rgba(0,0,0,0.68)]"
           />
           {(hasNewTankAffordable || canUpgradeCurrent) && (
             <span
