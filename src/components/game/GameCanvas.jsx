@@ -599,6 +599,18 @@ export default function GameCanvas({
     power: 0.82,
     active: false,
   });
+  const touchAimRef = useRef({
+    rightId: null,
+    rightX: 0,
+    rightY: 0,
+    rightActiveAt: 0,
+    leftId: null,
+    leftX: 0,
+    leftY: 0,
+    leftStartY: 0,
+    leftStartAngle: -0.46,
+    leftActiveAt: 0,
+  });
   const gameRef = useRef(null);
 
   // Initialize / reset full long side-scrolling battle world with discovery spawning
@@ -1232,6 +1244,92 @@ export default function GameCanvas({
     aimRef.current.active = false;
     setJoyKnob({ x: 0, y: 0, active: false });
   };
+
+  // Mobile-only empty-space touch aiming (no bottom aim dial needed on touch devices!):
+  // - Right half empty space: drag top-to-down to sweep dotted trajectory elevation angle (-79°..+8°).
+  // - Left half empty space: drag left-to-right to control aim landing location/range (power 30%..100%)
+  //   with gentle relative vertical fine-tuning.
+  const applyRightTouchAim = useCallback((clientX, clientY, rect) => {
+    const topPad = rect.height * 0.14;
+    const botPad = rect.height * 0.78;
+    const span = Math.max(1, botPad - topPad);
+    const t = Math.max(0, Math.min(1, (clientY - rect.top - topPad) / span));
+    // t=0 (top of empty right screen) -> steep high arc (-1.38 rad / ~79°)
+    // t=1 (bottom of empty right screen) -> flat low shot (+0.14 rad / ~-8°)
+    aimRef.current.angle = -1.38 + t * (0.14 - -1.38);
+    touchAimRef.current.rightX = clientX - rect.left;
+    touchAimRef.current.rightY = clientY - rect.top;
+    touchAimRef.current.rightActiveAt = performance.now();
+  }, []);
+
+  const applyLeftTouchAim = useCallback((clientX, clientY, rect, isStart = false) => {
+    const minX = rect.width * 0.05;
+    const maxX = rect.width * 0.46;
+    const span = Math.max(1, maxX - minX);
+    const tx = Math.max(0, Math.min(1, (clientX - rect.left - minX) / span));
+    // Left half controls aim landing distance/range cleanly (closer <- -> farther)
+    aimRef.current.power = 0.3 + tx * 0.7;
+    if (isStart) {
+      touchAimRef.current.leftStartY = clientY;
+      touchAimRef.current.leftStartAngle = aimRef.current.angle;
+    } else {
+      // Gentle vertical drag on left side also fine-tunes elevation smoothly with zero tap jump
+      const dy = clientY - touchAimRef.current.leftStartY;
+      const fineDelta = (dy / Math.max(180, rect.height * 0.7)) * 1.15;
+      aimRef.current.angle = Math.max(-1.38, Math.min(0.14, touchAimRef.current.leftStartAngle + fineDelta));
+    }
+    touchAimRef.current.leftX = clientX - rect.left;
+    touchAimRef.current.leftY = clientY - rect.top;
+    touchAimRef.current.leftActiveAt = performance.now();
+  }, []);
+
+  const handleCanvasPointerDown = useCallback((e) => {
+    // Only take over empty-space touch aiming on mobile/touch pointers (desktop mouse/dial unchanged!)
+    if (e.pointerType !== 'touch' || phaseRef.current !== 'playing') return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    soundManager.unlock();
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    const relX = e.clientX - rect.left;
+    const ta = touchAimRef.current;
+    canvas.setPointerCapture?.(e.pointerId);
+
+    if (relX >= rect.width * 0.5) {
+      ta.rightId = e.pointerId;
+      applyRightTouchAim(e.clientX, e.clientY, rect);
+    } else {
+      ta.leftId = e.pointerId;
+      applyLeftTouchAim(e.clientX, e.clientY, rect, true);
+    }
+    aimRef.current.active = true;
+  }, [applyRightTouchAim, applyLeftTouchAim]);
+
+  const handleCanvasPointerMove = useCallback((e) => {
+    if (e.pointerType !== 'touch' || phaseRef.current !== 'playing') return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ta = touchAimRef.current;
+    if (e.pointerId !== ta.rightId && e.pointerId !== ta.leftId) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    if (e.pointerId === ta.rightId) {
+      applyRightTouchAim(e.clientX, e.clientY, rect);
+    } else if (e.pointerId === ta.leftId) {
+      applyLeftTouchAim(e.clientX, e.clientY, rect, false);
+    }
+  }, [applyRightTouchAim, applyLeftTouchAim]);
+
+  const handleCanvasPointerUp = useCallback((e) => {
+    const ta = touchAimRef.current;
+    if (e.pointerId === ta.rightId) ta.rightId = null;
+    if (e.pointerId === ta.leftId) ta.leftId = null;
+    if (ta.rightId === null && ta.leftId === null) {
+      aimRef.current.active = false;
+    }
+  }, []);
 
   // Main fixed/clamped deltaTime simulation & HTML5 Canvas renderer
   useEffect(() => {
@@ -5744,6 +5842,82 @@ export default function GameCanvas({
         }
       }
 
+      // Subtle touch-aim guide rails drawn ONLY while actively sliding thumbs in empty mobile space
+      if (phaseRef.current === 'playing') {
+        const ta = touchAimRef.current;
+        const nowMs = performance.now();
+        const rightFade = ta.rightId !== null ? 1 : Math.max(0, 1 - (nowMs - ta.rightActiveAt) / 280);
+        const leftFade = ta.leftId !== null ? 1 : Math.max(0, 1 - (nowMs - ta.leftActiveAt) / 280);
+
+        if (rightFade > 0.02) {
+          const rx = w - 24;
+          const ryTop = h * 0.14;
+          const ryBot = h * 0.78;
+          const dotY = Math.max(ryTop, Math.min(ryBot, ta.rightY));
+          const degVal = Math.round(Math.max(-10, Math.min(82, (-aimRef.current.angle * 180) / Math.PI)));
+          ctx.save();
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.globalAlpha = 0.78 * rightFade;
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(rx, ryTop);
+          ctx.lineTo(rx, ryBot);
+          ctx.stroke();
+          ctx.fillStyle = '#fbbf24';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(rx, dotY, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.font = 'bold 12px "Bungee", system-ui, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 3;
+          ctx.strokeText(`${degVal}°`, rx - 14, dotY);
+          ctx.fillStyle = '#fde047';
+          ctx.fillText(`${degVal}°`, rx - 14, dotY);
+          ctx.restore();
+        }
+
+        if (leftFade > 0.02) {
+          const lxMin = w * 0.05;
+          const lxMax = w * 0.46;
+          const ly = Math.max(h * 0.2, Math.min(h * 0.66, ta.leftY));
+          const dotX = Math.max(lxMin, Math.min(lxMax, ta.leftX));
+          const pwrPct = Math.round(aimRef.current.power * 100);
+          ctx.save();
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.globalAlpha = 0.78 * leftFade;
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(lxMin, ly);
+          ctx.lineTo(lxMax, ly);
+          ctx.stroke();
+          ctx.fillStyle = '#38bdf8';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(dotX, ly, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.font = 'bold 12px "Bungee", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 3;
+          ctx.strokeText(`${pwrPct}%`, dotX, ly - 12);
+          ctx.fillStyle = '#7dd3fc';
+          ctx.fillText(`${pwrPct}%`, dotX, ly - 12);
+          ctx.restore();
+        }
+      }
+
       // Draw Enemy Warning Arcs + Serious Boss Power Charge Auras starting from exact muzzle anchor!
       const drawEnemies = [...g.enemies, ...(g.boss.alive ? [g.boss] : [])];
       drawEnemies.forEach((e) => {
@@ -6716,6 +6890,8 @@ export default function GameCanvas({
         inputRef.current.aimUp = false;
         inputRef.current.aimDown = false;
         aimRef.current.active = false;
+        touchAimRef.current.rightId = null;
+        touchAimRef.current.leftId = null;
         if (rafId) {
           cancelAnimationFrame(rafId);
           rafId = 0;
@@ -6732,6 +6908,8 @@ export default function GameCanvas({
       inputRef.current.aimUp = false;
       inputRef.current.aimDown = false;
       aimRef.current.active = false;
+      touchAimRef.current.rightId = null;
+      touchAimRef.current.leftId = null;
     };
 
     document.addEventListener('visibilitychange', onVisibility);
@@ -6777,8 +6955,16 @@ export default function GameCanvas({
       className="relative w-full h-full overflow-hidden bg-slate-950 select-none touch-none"
       style={hudTheme.vars}
     >
-      {/* Main Full-Screen Gameplay Canvas */}
-      <canvas ref={canvasRef} className="block w-full h-full" />
+      {/* Main Full-Screen Gameplay Canvas (supports empty-space touch aiming on mobile!) */}
+      <canvas
+        ref={canvasRef}
+        onPointerDown={handleCanvasPointerDown}
+        onPointerMove={handleCanvasPointerMove}
+        onPointerUp={handleCanvasPointerUp}
+        onPointerCancel={handleCanvasPointerUp}
+        style={{ touchAction: 'none' }}
+        className="block w-full h-full"
+      />
 
       {/* Critical hit red border pulse */}
       {hud.critical && phase === 'playing' && (
@@ -7010,9 +7196,9 @@ export default function GameCanvas({
         />
         </div>
 
-        {/* BOTTOM-RIGHT: Ballistic Aim Rotary Dial, Radar Sweep & Glowing Stage-Matched FIRE Trigger */}
+        {/* BOTTOM-RIGHT: Ballistic Aim Rotary Dial (desktop only), Radar Sweep & Glowing Stage-Matched FIRE Trigger */}
         <div className="pointer-events-auto flex items-end gap-1.5 sm:gap-2 shrink-0">
-          <div className="flex flex-col items-center gap-1">
+          <div className="desktop-only-aim flex flex-col items-center gap-1">
             <div className={`hidden sm:flex relative w-11 h-11 rounded-full bg-slate-950/90 border-2 ${hudTheme.radarRing} overflow-hidden items-center justify-center shadow-lg`}>
               <div className="radar-sweep-cone absolute inset-0 rounded-full" />
               <div className="w-7 h-7 rounded-full border border-slate-400/35" />

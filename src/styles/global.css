@@ -215,9 +215,10 @@ body,
   -webkit-user-select: none;
 }
 
-/* Hide keyboard-only keycap hints on touch / coarse-pointer devices */
+/* Hide keyboard-only keycap hints and desktop rotary aim dial on touch / coarse-pointer devices */
 @media (pointer: coarse) {
-  .kbd-hint {
+  .kbd-hint,
+  .desktop-only-aim {
     display: none !important;
   }
 }
