@@ -95,7 +95,19 @@ class SoundManager {
     if (!this.sfxGain) {
       this.sfxGain = this.ctx.createGain();
       this.sfxGain.gain.setValueAtTime(this.sfxEnabled ? 1 : 0, this.ctx.currentTime);
-      this.sfxGain.connect(this.ctx.destination);
+      // Route regular SFX & engine hum through a soft limiter so phone speakers never clip/distort!
+      if (typeof this.ctx.createDynamicsCompressor === 'function') {
+        const comp = this.ctx.createDynamicsCompressor();
+        comp.threshold.setValueAtTime(-12, this.ctx.currentTime);
+        comp.knee.setValueAtTime(10, this.ctx.currentTime);
+        comp.ratio.setValueAtTime(8, this.ctx.currentTime);
+        comp.attack.setValueAtTime(0.003, this.ctx.currentTime);
+        comp.release.setValueAtTime(0.14, this.ctx.currentTime);
+        this.sfxGain.connect(comp);
+        comp.connect(this.ctx.destination);
+      } else {
+        this.sfxGain.connect(this.ctx.destination);
+      }
     }
   }
 
@@ -439,7 +451,15 @@ class SoundManager {
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (AudioCtx) {
-          this.ctx = new AudioCtx();
+          const isMobile =
+            typeof navigator !== 'undefined' &&
+            /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+          try {
+            // 'playback' latency hint prevents crackling buffer underruns on mobile Chrome during battles
+            this.ctx = new AudioCtx(isMobile ? { latencyHint: 'playback' } : undefined);
+          } catch {
+            this.ctx = new AudioCtx();
+          }
         }
       }
       if (this.ctx) {

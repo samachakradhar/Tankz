@@ -599,6 +599,10 @@ export default function GameCanvas({
     power: 0.82,
     active: false,
   });
+  const movePointersRef = useRef({
+    left: new Set(),
+    right: new Set(),
+  });
   const touchAimRef = useRef({
     rightId: null,
     rightX: 0,
@@ -1335,7 +1339,7 @@ export default function GameCanvas({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: false });
     let rafId = 0;
     let lastNow = performance.now();
 
@@ -6844,10 +6848,12 @@ export default function GameCanvas({
       }
 
       // Screen-space living weather: Snow flurries, Desert blowing sand streaks, Forest pollen, Military ash, Final rising embers!
+      const skipHalfWeather = rawW < 1024 || rawH < 520;
       ctx.save();
       if (bgKey === 'snow') {
         ctx.fillStyle = '#ffffff';
         g.weather.forEach((fl, i) => {
+          if (skipHalfWeather && i % 2 !== 0) return;
           const sx = (((fl.x * w + Math.sin(g.time * 0.8 + i) * 18) % w) + w) % w;
           const sy = (((fl.y * h + g.time * (48 + fl.speedY * 180)) % h) + h) % h;
           ctx.globalAlpha = 0.45 + (i % 3) * 0.22;
@@ -6870,6 +6876,7 @@ export default function GameCanvas({
         });
       } else if (bgKey === 'final' || bgKey === 'military') {
         g.weather.forEach((fl, i) => {
+          if (skipHalfWeather && i % 2 !== 0) return;
           const isEmber = bgKey === 'final' ? i % 2 === 0 : i % 4 === 0;
           const sx = (((fl.x * w + Math.sin(g.time * 1.1 + i) * 26 - g.time * 22) % w) + w) % w;
           const sy = (((fl.y * h - g.time * (isEmber ? 62 : 24)) % h) + h) % h;
@@ -6902,6 +6909,8 @@ export default function GameCanvas({
         inputRef.current.right = false;
         inputRef.current.aimUp = false;
         inputRef.current.aimDown = false;
+        movePointersRef.current.left.clear();
+        movePointersRef.current.right.clear();
         aimRef.current.active = false;
         touchAimRef.current.rightId = null;
         touchAimRef.current.leftId = null;
@@ -6920,6 +6929,8 @@ export default function GameCanvas({
       inputRef.current.right = false;
       inputRef.current.aimUp = false;
       inputRef.current.aimDown = false;
+      movePointersRef.current.left.clear();
+      movePointersRef.current.right.clear();
       aimRef.current.active = false;
       touchAimRef.current.rightId = null;
       touchAimRef.current.leftId = null;
@@ -7092,12 +7103,23 @@ export default function GameCanvas({
           <div className="hud-pedals-row flex items-end gap-1.5 sm:gap-2">
             <button
               onPointerDown={(e) => {
+                e.stopPropagation();
                 e.currentTarget.setPointerCapture?.(e.pointerId);
+                movePointersRef.current.left.add(e.pointerId);
                 setMoveDir('left', true);
               }}
-              onPointerUp={() => setMoveDir('left', false)}
-              onPointerCancel={() => setMoveDir('left', false)}
-              onPointerLeave={() => setMoveDir('left', false)}
+              onPointerUp={(e) => {
+                movePointersRef.current.left.delete(e.pointerId);
+                if (movePointersRef.current.left.size === 0) setMoveDir('left', false);
+              }}
+              onPointerCancel={(e) => {
+                movePointersRef.current.left.delete(e.pointerId);
+                if (movePointersRef.current.left.size === 0) setMoveDir('left', false);
+              }}
+              onLostPointerCapture={(e) => {
+                movePointersRef.current.left.delete(e.pointerId);
+                if (movePointersRef.current.left.size === 0) setMoveDir('left', false);
+              }}
               onContextMenu={(e) => e.preventDefault()}
               style={{ touchAction: 'none', userSelect: 'none' }}
               aria-label="Move Left"
@@ -7113,12 +7135,23 @@ export default function GameCanvas({
 
             <button
               onPointerDown={(e) => {
+                e.stopPropagation();
                 e.currentTarget.setPointerCapture?.(e.pointerId);
+                movePointersRef.current.right.add(e.pointerId);
                 setMoveDir('right', true);
               }}
-              onPointerUp={() => setMoveDir('right', false)}
-              onPointerCancel={() => setMoveDir('right', false)}
-              onPointerLeave={() => setMoveDir('right', false)}
+              onPointerUp={(e) => {
+                movePointersRef.current.right.delete(e.pointerId);
+                if (movePointersRef.current.right.size === 0) setMoveDir('right', false);
+              }}
+              onPointerCancel={(e) => {
+                movePointersRef.current.right.delete(e.pointerId);
+                if (movePointersRef.current.right.size === 0) setMoveDir('right', false);
+              }}
+              onLostPointerCapture={(e) => {
+                movePointersRef.current.right.delete(e.pointerId);
+                if (movePointersRef.current.right.size === 0) setMoveDir('right', false);
+              }}
               onContextMenu={(e) => e.preventDefault()}
               style={{ touchAction: 'none', userSelect: 'none' }}
               aria-label="Move Right"
@@ -7148,9 +7181,20 @@ export default function GameCanvas({
             return (
               <button
                 key={m.id}
-                onClick={() => {
+                onPointerDown={(e) => {
+                  // Trigger instantly on pointerDown so multi-touch switches missiles immediately
+                  // EVEN while the other thumb is continuously holding Left or Right move pedals!
+                  e.stopPropagation();
+                  soundManager.unlock();
                   soundManager.playClick();
                   setSelectedMissileId(m.id);
+                }}
+                onClick={(e) => {
+                  // Keyboard-only fallback (pointer taps already handled on pointerDown)
+                  if (e.detail === 0) {
+                    soundManager.playClick();
+                    setSelectedMissileId(m.id);
+                  }
                 }}
                 onContextMenu={(e) => e.preventDefault()}
                 style={{ touchAction: 'none', userSelect: 'none' }}

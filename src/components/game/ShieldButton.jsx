@@ -99,7 +99,14 @@ export default function ShieldButton({
   return (
     <button
       type="button"
-      onClick={onActivate}
+      onPointerDown={(e) => {
+        // Trigger immediately on multi-touch even while holding Left/Right move pedal!
+        e.stopPropagation();
+        onActivate?.();
+      }}
+      onClick={(e) => {
+        if (e.detail === 0) onActivate?.();
+      }}
       onContextMenu={(e) => e.preventDefault()}
       aria-label={
         isActive

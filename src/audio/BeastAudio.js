@@ -74,16 +74,38 @@ class BeastAudioEngine {
     if (this.ctx === ctx && this.master) return;
     this.ctx = ctx;
     try {
+      const isMobileSpeaker =
+        typeof navigator !== 'undefined' &&
+        /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
       this.compressor = ctx.createDynamicsCompressor();
-      this.compressor.threshold.setValueAtTime(-14, ctx.currentTime);
+      this.compressor.threshold.setValueAtTime(isMobileSpeaker ? -11 : -14, ctx.currentTime);
       this.compressor.knee.setValueAtTime(12, ctx.currentTime);
-      this.compressor.ratio.setValueAtTime(5.5, ctx.currentTime);
+      this.compressor.ratio.setValueAtTime(isMobileSpeaker ? 7 : 5.5, ctx.currentTime);
       this.compressor.attack.setValueAtTime(0.002, ctx.currentTime);
       this.compressor.release.setValueAtTime(0.16, ctx.currentTime);
 
       this.master = ctx.createGain();
-      this.master.gain.setValueAtTime(this.enabled ? 0.85 : 0, ctx.currentTime);
-      this.compressor.connect(this.master);
+      this.master.gain.setValueAtTime(this.enabled ? (isMobileSpeaker ? 0.78 : 0.85) : 0, ctx.currentTime);
+
+      if (isMobileSpeaker && typeof ctx.createBiquadFilter === 'function') {
+        // Mobile speaker clarity EQ: roll off sub-68Hz rattle & gently lift 240Hz punch
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(68, ctx.currentTime);
+        hp.Q.setValueAtTime(0.7, ctx.currentTime);
+
+        const punch = ctx.createBiquadFilter();
+        punch.type = 'peaking';
+        punch.frequency.setValueAtTime(240, ctx.currentTime);
+        punch.Q.setValueAtTime(1.0, ctx.currentTime);
+        punch.gain.setValueAtTime(2.5, ctx.currentTime);
+
+        this.compressor.connect(hp);
+        hp.connect(punch);
+        punch.connect(this.master);
+      } else {
+        this.compressor.connect(this.master);
+      }
       this.master.connect(ctx.destination);
 
       // Pre-generate 2s reusable white & pink noise buffers (zero GC churn!)
@@ -130,7 +152,14 @@ class BeastAudioEngine {
       } else if (!this.ctx) {
         const AudioCtx = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
         if (!AudioCtx) return null;
-        this.attachContext(new AudioCtx());
+        const isMobile =
+          typeof navigator !== 'undefined' &&
+          /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+        try {
+          this.attachContext(new AudioCtx(isMobile ? { latencyHint: 'playback' } : undefined));
+        } catch {
+          this.attachContext(new AudioCtx());
+        }
       }
       if (this.ctx && this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
