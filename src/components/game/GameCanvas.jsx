@@ -2431,7 +2431,7 @@ export default function GameCanvas({
       //   (cuts GPU fill work by 2.25x for fast smooth motion!) and zooms out
       //   so ~1320px+ of wide battlefield and ~640px+ of sky/hills fit on screen!
       const isCompactMobile = rawW < 1024 || rawH < 520;
-      const dpr = Math.min(window.devicePixelRatio || 1, isCompactMobile ? 1 : 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       if (rawW > 0 && rawH > 0 && (canvas.width !== Math.round(rawW * dpr) || canvas.height !== Math.round(rawH * dpr))) {
         canvas.width = Math.round(rawW * dpr);
         canvas.height = Math.round(rawH * dpr);
@@ -2442,6 +2442,8 @@ export default function GameCanvas({
       const w = rawW / viewScale;
       const h = rawH / viewScale;
       ctx.setTransform(dpr * viewScale, 0, 0, dpr * viewScale, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
 
       const g = gameRef.current;
       if (!g || rawW === 0 || rawH === 0) {
