@@ -720,14 +720,14 @@ export default function Lobby({
             setShowAvatarPicker(false);
             setShowProfile(false);
           }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-5"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/88 p-2 sm:p-5"
         >
           <div
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label="Commander Profile"
-            className="modal-pop relative w-full max-w-lg max-h-[92vh] overflow-y-auto modal-scroll rounded-[26px] border-[4px] border-black border-b-[8px] bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950 p-4 sm:p-5 shadow-[0_18px_48px_rgba(0,0,0,0.85)] ring-2 ring-amber-400/90"
+            className="modal-pop relative w-full max-w-lg max-h-[92dvh] overflow-y-auto modal-scroll rounded-[26px] border-[4px] border-black border-b-[8px] bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950 p-3.5 sm:p-5 shadow-[0_18px_48px_rgba(0,0,0,0.85)] ring-2 ring-amber-400/90"
           >
             {/* Header Bar */}
             <div className="flex items-center justify-between gap-2 mb-3.5">
@@ -824,7 +824,7 @@ export default function Lobby({
                     Done
                   </button>
                 </div>
-                <div className="grid grid-cols-4 gap-2.5 sm:gap-3">
+                <div className="grid grid-cols-4 gap-2 sm:gap-3">
                   {PROFILE_AVATARS.map((av) => {
                     const active = avatarId === av.id;
                     return (
@@ -837,7 +837,7 @@ export default function Lobby({
                         className="group flex flex-col items-center gap-1 cursor-pointer"
                       >
                         <span
-                          className={`relative block h-14 w-14 sm:h-16 sm:w-16 rounded-full border-[3px] p-0.5 transition duration-150 group-hover:scale-105 active:scale-95 ${
+                          className={`relative block h-12 w-12 sm:h-16 sm:w-16 rounded-full border-[3px] p-0.5 transition duration-150 group-hover:scale-105 active:scale-95 ${
                             active
                               ? 'border-emerald-400 ring-2 ring-emerald-300/70 shadow-[0_0_16px_rgba(52,211,153,0.65)]'
                               : 'border-black bg-slate-800 group-hover:border-amber-300'

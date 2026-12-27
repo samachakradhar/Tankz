@@ -99,9 +99,17 @@ body,
 /* Custom subtle scrollbars inside modals only */
 .modal-scroll {
   overflow-y: auto;
-  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y !important;
   scrollbar-width: thin;
   scrollbar-color: rgba(148, 163, 184, 0.6) transparent;
+}
+
+/* Override `button { touch-action: none }` inside scrollable modals so Android touch scrolling
+   works smoothly even when your finger starts on an avatar or stat button! */
+.modal-scroll * {
+  touch-action: pan-y !important;
 }
 
 .modal-scroll::-webkit-scrollbar {
