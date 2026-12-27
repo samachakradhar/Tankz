@@ -650,7 +650,7 @@ export default function Lobby({
         <button
           onClick={onOpenGarage}
           aria-label="Tankers — 5 Tanks • Upgrade"
-          className="lobby-tankers-btn group relative flex items-center justify-center overflow-visible bg-transparent border-0 p-0 -my-1.5 sm:-my-2 transition hover:translate-x-1 hover:brightness-110 active:translate-y-1 cursor-pointer"
+          className="lobby-tankers-btn group relative flex items-center justify-center overflow-visible bg-transparent border-0 p-0 transition hover:translate-x-1 hover:brightness-110 active:translate-y-1 cursor-pointer"
         >
           <img
             src="/assets/lobby-tankers-btn.webp"
@@ -668,10 +668,10 @@ export default function Lobby({
           )}
         </button>
 
-        {/* Dashing MISSILES Loadout Button (Full-bleed explosive rocket art backdrop!) */}
+        {/* Dashing MISSILES Loadout Button — Exact same shape, size, ring & centered layout as Stages! */}
         <button
           onClick={onOpenMissiles}
-          className="lobby-nav-btn group relative overflow-hidden border-2 border-black border-b-[5px] bg-slate-900 py-2.5 sm:py-3 text-center shadow-[0_8px_22px_rgba(244,63,94,0.58)] transition hover:translate-x-1 hover:brightness-110 active:translate-y-1 active:border-b-2 cursor-pointer"
+          className="lobby-nav-btn group relative overflow-hidden border-2 border-black border-b-[5px] ring-2 ring-inset ring-orange-400 bg-slate-900 py-2.5 sm:py-3.5 text-center shadow-[0_8px_20px_rgba(0,0,0,0.65)] transition hover:translate-x-1 hover:brightness-110 active:translate-y-1 active:border-b-2 cursor-pointer"
           style={{ transform: 'skewX(-14deg)' }}
         >
           <span className="pointer-events-none absolute inset-0" style={{ transform: 'skewX(14deg)' }}>
@@ -682,18 +682,16 @@ export default function Lobby({
               className="h-full w-full object-cover object-[center_46%] scale-[1.32] transition-transform duration-300 group-hover:scale-[1.42]"
             />
           </span>
-          <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/72 via-black/38 to-orange-950/28" />
+          <span className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/35 via-black/38 to-slate-950/62 ring-2 ring-inset ring-orange-400/90" />
           <span
-            className="relative z-10 inline-flex items-center justify-center gap-2 leading-tight"
+            className="relative z-10 inline-flex flex-col items-center leading-tight"
             style={{ transform: 'skewX(14deg)' }}
           >
-            <span className="flex flex-col items-start leading-tight">
-              <span className="font-display text-sm sm:text-base tracking-widest text-white uppercase drop-shadow-[0_2px_0_rgba(0,0,0,0.95)]">
-                Missiles
-              </span>
-              <span className="text-[10px] font-bold text-amber-200 tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
-                {(progress.equippedMissiles || ['basic-small', 'basic-medium', 'basic-large']).length}/{MAX_EQUIPPED_MISSILES} Equipped
-              </span>
+            <span className="font-display text-sm sm:text-base tracking-widest text-white uppercase drop-shadow-[0_2px_0_rgba(0,0,0,0.9)]">
+              Missiles
+            </span>
+            <span className="text-[10px] font-bold text-amber-100 tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+              {(progress.equippedMissiles || ['basic-small', 'basic-medium', 'basic-large']).length}/{MAX_EQUIPPED_MISSILES} Equipped
             </span>
           </span>
           <span className="animate-sweep pointer-events-none absolute inset-y-0 -left-full w-1/2 bg-white/30" />

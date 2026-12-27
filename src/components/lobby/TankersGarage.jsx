@@ -661,9 +661,9 @@ function StatBar({ label, stat }) {
   const pct = Math.min(100, Math.round((stat.value / Math.max(1, stat.max)) * 100));
   return (
     <div>
-      <div className="mb-0.5 flex items-center justify-between font-ui text-[10px] sm:text-xs font-bold tracking-wider uppercase">
+      <div className="garage-stat-row mb-0.5 flex items-center justify-between font-ui text-[10px] sm:text-xs font-bold tracking-wider uppercase">
         <span className="text-slate-100 text-arcade-outline">{label}</span>
-        <span className="font-ui text-[11px] sm:text-xs font-bold text-amber-300 tabular-nums text-arcade-outline">
+        <span className="garage-stat-val font-ui text-[11px] sm:text-xs font-bold text-amber-300 tabular-nums text-arcade-outline">
           {stat.value}
           <span className="text-white/80">/{stat.max}{stat.unit || ''}</span>
         </span>
