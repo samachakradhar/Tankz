@@ -474,10 +474,25 @@ export default function GameCanvas({
       img.src = src;
       target[key] = img;
     };
-    MISSILES.forEach((m) => loadImg(m.id, m.image));
-    ENEMIES.forEach((en) => {
-      if (en.projectile?.sprite) loadImg(en.projectile.id, en.projectile.sprite);
+    MISSILES.forEach((m) => {
+      loadImg(m.id, m.image);
+      if (m.image) loadImg(m.image, m.image);
     });
+    ENEMIES.forEach((en) => {
+      if (en.projectile?.sprite) {
+        loadImg(en.projectile.id, en.projectile.sprite);
+        loadImg(en.projectile.sprite, en.projectile.sprite);
+      }
+    });
+    [
+      '/assets/vfx/missile-standard.webp',
+      '/assets/vfx/missile-heavy.webp',
+      '/assets/vfx/missile-multi.webp',
+      '/assets/vfx/missile-acid.webp',
+      '/assets/vfx/missile-ice.webp',
+      '/assets/vfx/missile-electric.webp',
+      '/assets/vfx/missile-nuke.webp',
+    ].forEach((src) => loadImg(src, src));
     missileSpritesRef.current = map;
 
     const infMap = {};
@@ -731,6 +746,14 @@ export default function GameCanvas({
         isMonster,
         isMegaBoss,
         aiState: isBossFlag ? 'WAITING' : 'ENGAGED',
+        bossPhase: 1,
+        bossSkill: null,
+        bossSkillStage: 'idle',
+        bossSkillTimer: 0,
+        bossSkillCooldown: 3.2,
+        bossSkillLabel: '',
+        bossSkillIdx: 0,
+        bossBlitzHitDone: false,
         bossStyle: bossStyleOverride || (isBossFlag
           ? {
               ...(level.bossStyle || {}),
@@ -1000,6 +1023,8 @@ export default function GameCanvas({
         : level.bossStyle?.tagline || 'Stage Boss',
       bossHp: endBossMaxHp,
       bossMaxHp: endBossMaxHp,
+      bossPhase: 1,
+      bossSkillLabel: '',
       isMonsterBoss: isMonster,
       shieldReady: initShieldMax > 0,
       shieldVal: initShieldMax,
@@ -2619,14 +2644,13 @@ export default function GameCanvas({
           }, 750);
         };
 
-        // Transition end-of-level final boss from WAITING -> ENGAGED (locks arena, warning alert, HP bar!)
+        // Transition end-of-level final boss from WAITING -> ENGAGED (warning alert, HP bar — camera & retreat stay unlocked!)
         const engageBoss = (bossUnit) => {
           if (!bossUnit || !bossUnit.alive || bossUnit.aiState === 'ENGAGED') return;
           bossUnit.aiState = 'ENGAGED';
           bossUnit.entered = true;
           bossUnit.active = true;
-          g.arenaLocked = true;
-          g.arenaCamX = Math.max(0, Math.min(g.levelLength - w + 220, (bossUnit.homeX ?? bossUnit.x) - w * 0.72));
+          g.arenaLocked = false;
           g.bossBannerTimer = 3.2;
           triggerCameraShake(g, 18, 0);
           soundManager.playEnemyWarning();
@@ -2656,9 +2680,7 @@ export default function GameCanvas({
           const pMoveScale = (p.slowTimer || 0) > 0 ? 0.68 : 1.0;
           const targetVx = (p.stunTimer || 0) > 0 ? 0 : moveDir * tankStats.moveSpeed * pMoveScale;
           const pWheelR = getTankWheelRadius(progress.selectedTank, false) * (p.scale || 1);
-          const arenaMinX = g.arenaLocked && g.boss.alive
-            ? Math.max(stage.isFinal ? 220 : 95, g.arenaCamX + (stage.isFinal ? 220 : 80))
-            : (stage.isFinal ? 260 : 95);
+          const arenaMinX = stage.isFinal ? 260 : 95;
           applyTankGroundPhysics(p, targetVx, dt, {
             minX: arenaMinX,
             maxX: g.levelLength - 180,
@@ -2881,14 +2903,9 @@ export default function GameCanvas({
           });
         }
 
-        // Camera follow smoothly until boss arena locks!
-        if (g.arenaLocked && g.boss.alive) {
-          g.arenaCamX = Math.max(0, Math.min(g.levelLength - w + 220, (g.boss.homeX ?? g.boss.x) - w * 0.72));
-        }
-        const targetCamX = g.arenaLocked && g.boss.alive
-          ? g.arenaCamX
-          : Math.max(0, Math.min(g.levelLength - w + 220, p.x - w * 0.27));
-        g.cameraX += (targetCamX - g.cameraX) * Math.min(1, dt * (g.arenaLocked ? 4.2 : 5.8));
+        // Smooth camera follow at all times (including boss fights so player can freely retreat & reposition!)
+        const targetCamX = Math.max(0, Math.min(g.levelLength - w + 220, p.x - w * 0.27));
+        g.cameraX += (targetCamX - g.cameraX) * Math.min(1, dt * 5.8);
 
         // End-arena Boss WAITING -> ENGAGED trigger (650px proximity OR visible inside viewport!)
         const isCampaignBossStage = stage.id === 'forest' || stage.id === 'desert' || stage.id === 'snow' || stage.id === 'military' || stage.id === 'city';
@@ -3271,14 +3288,23 @@ export default function GameCanvas({
             const desiredDist = Math.round(baseDist * (0.9 + vpScale * 0.25));
             let targetVx = 0;
             if (e.stunTimer <= 0) {
-              // Continuous alive tank weaving (forward charge + tactical reverse!) so bosses NEVER stall like statues!
-              const patrolWave = e.isBoss
-                ? Math.sin(g.time * (0.92 + e.variant * 0.14) + (e.homeX || 0) * 0.001)
-                : 0;
-              const dynDist = desiredDist + patrolWave * (e.isBoss ? 120 : 0);
-              if (dist > dynDist + 22) targetVx = -e.speed * moveScale;
-              else if (dist < dynDist - 24) targetVx = e.speed * (e.isBoss ? 0.88 : 0.42) * moveScale;
-              else if (e.isBoss) targetVx = patrolWave * e.speed * 0.62 * moveScale;
+              if (e.isBoss && !e.isMegaBoss && e.bossSkill === 'blitz-charge' && e.bossSkillStage === 'active') {
+                // Supernatural Blitz Charge: high-speed forward rush!
+                targetVx = -e.speed * (e.bossPhase === 2 ? 2.15 : 1.85) * moveScale;
+              } else if (e.isBoss && !e.isMegaBoss && e.bossSkillStage === 'windup') {
+                // Brief menacing brace during skill windup
+                targetVx = e.bossSkill === 'blitz-charge' ? e.speed * 0.25 * moveScale : 0;
+              } else {
+                // Continuous alive tank weaving (forward charge + tactical reverse!) so bosses NEVER stall like statues!
+                const patrolWave = e.isBoss
+                  ? Math.sin(g.time * (1.05 + e.variant * 0.16) + (e.homeX || 0) * 0.001)
+                  : 0;
+                const phaseSpeedBoost = e.isBoss && e.bossPhase === 2 ? 1.18 : 1.0;
+                const dynDist = desiredDist + patrolWave * (e.isBoss ? 140 : 0);
+                if (dist > dynDist + 22) targetVx = -e.speed * phaseSpeedBoost * moveScale;
+                else if (dist < dynDist - 24) targetVx = e.speed * (e.isBoss ? 0.92 : 0.42) * phaseSpeedBoost * moveScale;
+                else if (e.isBoss) targetVx = patrolWave * e.speed * 0.7 * phaseSpeedBoost * moveScale;
+              }
             }
             const minPlayerGap = Math.round((p.scale || 1) * 90 + (e.scale || 1) * 65);
             // Unified hero-matched movement & two-point slope physics from VEHICLE_RIGS!
@@ -3500,7 +3526,208 @@ export default function GameCanvas({
           if (!e.alive || e.stunTimer > 0 || e.freezeTimer > 0) return;
 
           // Reload cadence runs normally once unfrozen (completely locked while freezeTimer > 0)
-          const reloadDt = dt;
+          const reloadDt = dt * (e.isBoss && e.bossPhase === 2 ? 1.24 : 1.0);
+
+          // Supernatural Boss Phase II Awakening & Signature Action Skills (every level boss!)
+          if (e.isBoss && !e.isMonster && !e.isMegaBoss && e.aiState === 'ENGAGED') {
+            if (e.bossPhase === 1 && e.hp / Math.max(1, e.maxHp) <= 0.5) {
+              e.bossPhase = 2;
+              e.bossSkillCooldown = Math.min(e.bossSkillCooldown ?? 1.2, 0.8);
+              triggerCameraShake(g, 15, 0);
+              soundManager.playEnemyWarning();
+              spawnFloatingText(g, e.x, groundBaseY + e.y - 120 * (e.scale || 1), '⚡ PHASE II: AWAKENED!', '#e879f9', 22);
+              pushPooled(g, g.particles, 'particleCursor', MAX_PARTICLES, {
+                isRing: true,
+                x: e.x,
+                y: groundBaseY + e.y - 36 * (e.scale || 1),
+                r: 18,
+                maxR: 155 * (e.scale || 1),
+                color: '#e879f9',
+                alpha: 0.92,
+                life: 0,
+                maxLife: 0.48,
+              });
+            }
+
+            // Ambient supernatural Phase II aura sparks
+            if (e.bossPhase === 2 && Math.random() < dt * 10 && e.x >= g.cameraX - 160 && e.x <= g.cameraX + w + 200) {
+              pushPooled(g, g.particles, 'particleCursor', MAX_PARTICLES, {
+                kind: 'ember',
+                x: e.x + (Math.random() - 0.5) * 90 * (e.scale || 1),
+                y: groundBaseY + e.y - 16 - Math.random() * 64 * (e.scale || 1),
+                vx: (Math.random() - 0.5) * 45,
+                vy: -55 - Math.random() * 45,
+                r: 2.5 + Math.random() * 2.5,
+                color: Math.random() < 0.5 ? '#e879f9' : '#f43f5e',
+                alpha: 0.9,
+                life: 0,
+                maxLife: 0.45 + Math.random() * 0.25,
+                gravity: -25,
+              });
+            }
+
+            if (e.bossSkillStage === 'idle') {
+              e.bossSkillCooldown = (e.bossSkillCooldown ?? 3.2) - reloadDt;
+              if (e.bossSkillCooldown <= 0 && p.alive && Math.abs(e.x - p.x) < w * 1.15) {
+                const skills = ['blitz-charge', 'meteor-salvo', 'titan-shockwave'];
+                const chosen = skills[(e.bossSkillIdx || 0) % skills.length];
+                e.bossSkillIdx = (e.bossSkillIdx || 0) + 1;
+                e.bossSkill = chosen;
+                e.bossSkillStage = 'windup';
+                e.bossSkillTimer = e.bossPhase === 2 ? 0.55 : 0.72;
+                e.bossBlitzHitDone = false;
+                e.bossSkillLabel =
+                  chosen === 'blitz-charge'
+                    ? '⚡ BLITZ CHARGE'
+                    : chosen === 'meteor-salvo'
+                    ? '☄️ METEOR SALVO'
+                    : '💥 TITAN SHOCKWAVE';
+                spawnFloatingText(g, e.x, groundBaseY + e.y - 108 * (e.scale || 1), e.bossSkillLabel, '#fbbf24', 19);
+              }
+            } else if (e.bossSkillStage === 'windup') {
+              e.bossSkillTimer -= dt;
+              if (Math.random() < dt * 22) {
+                const ang = Math.random() * Math.PI * 2;
+                const rad = 55 + Math.random() * 35;
+                pushPooled(g, g.particles, 'particleCursor', MAX_PARTICLES, {
+                  x: e.x + Math.cos(ang) * rad,
+                  y: groundBaseY + e.y - 36 * (e.scale || 1) + Math.sin(ang) * rad * 0.6,
+                  vx: -Math.cos(ang) * 90,
+                  vy: -Math.sin(ang) * 60,
+                  r: 3 + Math.random() * 2.5,
+                  color: e.bossPhase === 2 ? '#e879f9' : '#fbbf24',
+                  alpha: 0.92,
+                  life: 0,
+                  maxLife: 0.28,
+                  gravity: 0,
+                });
+              }
+              if (e.bossSkillTimer <= 0) {
+                e.bossSkillStage = 'active';
+                if (e.bossSkill === 'blitz-charge') {
+                  e.bossSkillTimer = 0.85;
+                  triggerCameraShake(g, 10, Math.PI);
+                } else if (e.bossSkill === 'meteor-salvo') {
+                  e.bossSkillTimer = 0.35;
+                  const salvoCount = e.bossPhase === 2 ? 5 : 3;
+                  const muzzle = getEnemyMuzzleWorld(e, 0);
+                  for (let si = 0; si < salvoCount; si++) {
+                    const spread = si - (salvoCount - 1) / 2;
+                    const sShot = computeEnemyShot(e, p.x + spread * 115, p.y - 18, 0);
+                    const svx = sShot.vx;
+                    const svy = sShot.vy - 90 - Math.abs(spread) * 35;
+                    g.projectiles.push({
+                      fromPlayer: false,
+                      type: 'boss',
+                      enemyArchetypeId: e.archetypeId,
+                      image: e.bossPhase === 2 ? '/assets/vfx/missile-multi.webp' : '/assets/vfx/missile-heavy.webp',
+                      effectType: eArch.projectile?.effect || 'burn',
+                      effect: eArch.projectile?.effect || 'burn',
+                      trailType: e.bossPhase === 2 ? 'neon' : 'fire',
+                      knockback: 11,
+                      x: muzzle.x,
+                      y: muzzle.y,
+                      vx: svx,
+                      vy: svy,
+                      gravity: sShot.grav,
+                      damage: Math.max(5, Math.round((e.hitDamage || 8) * 0.72)),
+                      blastRadius: 50,
+                      radius: 10.5,
+                      color: e.bossPhase === 2 ? '#e879f9' : '#fb923c',
+                      trailColor: e.bossPhase === 2 ? 'rgba(232, 121, 249, 0.9)' : 'rgba(249, 115, 22, 0.9)',
+                      trail: [],
+                      life: 0,
+                    });
+                  }
+                  e.muzzleFlashTimer = MUZZLE_FLASH_SEC;
+                  e.recoilOffset = 14;
+                  e.recoilPitch = 0.08;
+                  triggerCameraShake(g, 14, Math.PI);
+                  soundManager.playFire('heavy');
+                } else if (e.bossSkill === 'titan-shockwave') {
+                  e.bossSkillTimer = 0.4;
+                  triggerCameraShake(g, 16, Math.PI);
+                  soundManager.playFire('heavy');
+                  pushPooled(g, g.particles, 'particleCursor', MAX_PARTICLES, {
+                    isRing: true,
+                    x: e.x,
+                    y: groundBaseY + e.y - 16,
+                    r: 18,
+                    maxR: 180 * (e.scale || 1),
+                    color: e.bossPhase === 2 ? '#f43f5e' : '#f97316',
+                    alpha: 0.95,
+                    life: 0,
+                    maxLife: 0.45,
+                  });
+                  const waveCount = e.bossPhase === 2 ? 2 : 1;
+                  for (let wi = 0; wi < waveCount; wi++) {
+                    g.projectiles.push({
+                      fromPlayer: false,
+                      type: 'boss',
+                      enemyArchetypeId: e.archetypeId,
+                      image: '/assets/vfx/missile-electric.webp',
+                      effectType: 'stun',
+                      effect: 'none',
+                      trailType: 'electric',
+                      knockback: 18,
+                      x: e.x - 45 * (e.scale || 1),
+                      y: e.y - 26,
+                      vx: -(460 + wi * 110),
+                      vy: -115 - wi * 55,
+                      gravity: 260,
+                      damage: Math.max(6, Math.round((e.hitDamage || 8) * 0.9)),
+                      blastRadius: 56,
+                      radius: 11.5,
+                      color: '#38bdf8',
+                      trailColor: 'rgba(56, 189, 248, 0.92)',
+                      trail: [],
+                      life: 0,
+                    });
+                  }
+                }
+              }
+            } else if (e.bossSkillStage === 'active') {
+              e.bossSkillTimer -= dt;
+              if (e.bossSkill === 'blitz-charge') {
+                if (Math.random() < dt * 28) {
+                  pushPooled(g, g.particles, 'particleCursor', MAX_PARTICLES, {
+                    kind: 'ember',
+                    x: e.x + 30 * (e.scale || 1),
+                    y: groundBaseY + e.y - 24 * (e.scale || 1),
+                    vx: 95 + Math.random() * 60,
+                    vy: -25 - Math.random() * 35,
+                    r: 4 + Math.random() * 3,
+                    color: e.bossPhase === 2 ? '#e879f9' : '#f97316',
+                    alpha: 0.9,
+                    life: 0,
+                    maxLife: 0.32,
+                    gravity: 0,
+                  });
+                }
+                if (!e.bossBlitzHitDone && p.alive && Math.abs(e.x - p.x) < 135 * (e.scale || 1)) {
+                  e.bossBlitzHitDone = true;
+                  p.knockbackVx = -240;
+                  p.tiltVel = (p.tiltVel || 0) - 3.2;
+                  triggerCameraShake(g, 16, Math.PI);
+                  if ((p.activeDomeTimer || 0) <= 0 && p.invuln <= 0) {
+                    const ramDmg = Math.max(6, Math.round((e.hitDamage || 8) * 0.85));
+                    p.hp = Math.max(0, p.hp - ramDmg);
+                    p.hitFlash = 1;
+                    p.invuln = 0.45;
+                    spawnFloatingText(g, p.x, groundBaseY + p.y - 72, `-${ramDmg} RAM!`, '#fb7185', 18);
+                  } else {
+                    spawnFloatingText(g, p.x, groundBaseY + p.y - 72, 'SHIELDED!', '#38bdf8', 16);
+                  }
+                }
+              }
+              if (e.bossSkillTimer <= 0) {
+                e.bossSkillStage = 'idle';
+                e.bossSkill = null;
+                e.bossSkillLabel = '';
+                e.bossSkillCooldown = e.bossPhase === 2 ? 3.2 : 4.6;
+              }
+            }
+          }
 
           // Keep enemy barrel aimed along predicted launch angle when charging/firing
           if (e.warningTarget?.launchAngle !== undefined) {
@@ -3737,21 +3964,34 @@ export default function GameCanvas({
                     timer: MUZZLE_FLASH_SEC,
                   });
 
-                  // Synced muzzle smoke puff at exact cannon tip
-                  for (let mp = 0; mp < (e.isBoss || e.archetypeId === 'crusher' ? 6 : 3); mp++) {
-                    const ang = launchAngle + (Math.random() - 0.5) * 0.75;
-                    const sp = 45 + Math.random() * 110;
+                  // Synced muzzle shockwave ring + hot sparks & smoke puff at exact cannon tip
+                  pushPooled(g, g.particles, 'particleCursor', MAX_PARTICLES, {
+                    isRing: true,
+                    x: muzzle.x,
+                    y: groundBaseY + muzzle.y,
+                    r: 4,
+                    maxR: e.isBoss ? 42 : 28,
+                    color: eArch.muzzleFlashColor || '#fde047',
+                    alpha: 0.85,
+                    life: 0,
+                    maxLife: 0.2,
+                  });
+                  for (let mp = 0; mp < (e.isBoss || e.archetypeId === 'crusher' ? 7 : 5); mp++) {
+                    const ang = launchAngle + (Math.random() - 0.5) * 0.85;
+                    const sp = 65 + Math.random() * 135;
                     pushPooled(g, g.particles, 'particleCursor', MAX_PARTICLES, {
+                      kind: mp % 2 === 0 ? 'spark' : 'smoke',
                       x: muzzle.x,
                       y: groundBaseY + muzzle.y,
                       vx: Math.cos(ang) * sp,
                       vy: Math.sin(ang) * sp,
-                      r: 3.5 + Math.random() * 4.5,
-                      color: mp % 2 === 0 ? (eArch.muzzleFlashColor || '#fde047') : '#f1f5f9',
-                      alpha: 0.85,
+                      r: mp % 2 === 0 ? 3 + Math.random() * 2.5 : 4.5 + Math.random() * 4.5,
+                      rGrow: mp % 2 === 0 ? 0 : 10,
+                      color: mp % 2 === 0 ? (eArch.muzzleFlashColor || '#fde047') : '#e2e8f0',
+                      alpha: 0.9,
                       life: 0,
-                      maxLife: 0.22 + Math.random() * 0.16,
-                      gravity: -20,
+                      maxLife: 0.24 + Math.random() * 0.16,
+                      gravity: mp % 2 === 0 ? 180 : -24,
                     });
                   }
                 }
@@ -3844,9 +4084,9 @@ export default function GameCanvas({
           proj.trail.push({ x: proj.x, y: proj.y });
           if (proj.trail.length > 10) proj.trail.shift();
 
-          // Rich per-missile flight trail particles (shared pipeline for player & enemies!)
+          // Rich per-missile flight trail particles (shared pipeline for player & ALL enemy tank missiles!)
           const skipMobileTrail = g.isMobilePerf && g.particles.length >= 56 && (g.simTick & 1) === 1;
-          if (!skipMobileTrail && (proj.fromPlayer || proj.trailType === 'acid' || proj.trailType === 'frost' || proj.trailType === 'electric' || proj.trailType === 'fire' || proj.trailType === 'neon' || proj.trailType === 'heavy')) {
+          if (!skipMobileTrail) {
             const pwx = proj.x;
             const pwy = groundBaseY + proj.y;
             const tt = proj.trailType || 'puff';
@@ -4951,6 +5191,8 @@ export default function GameCanvas({
               : level.bossStyle?.tagline || 'Stage Boss',
             bossHp: Math.ceil(g.boss.hp),
             bossMaxHp: g.boss.maxHp,
+            bossPhase: g.boss.bossPhase || 1,
+            bossSkillLabel: g.boss.bossSkillStage && g.boss.bossSkillStage !== 'idle' ? (g.boss.bossSkillLabel || '') : '',
             isMonsterBoss: g.boss.isMonster,
             shieldReady: shieldMax > 0 && shieldVal > 0,
             shieldVal,
@@ -6068,6 +6310,30 @@ export default function GameCanvas({
         const poisonWobble = isPoisoned
           ? Math.sin(g.time * ((e.poisonWobbleTimer || 0) > 0 ? 28 : 8)) * ((e.poisonWobbleTimer || 0) > 0 ? 0.088 : 0.042)
           : 0;
+
+        // Supernatural Boss Aura & Skill Telegraph Ring
+        if (e.isBoss && e.aiState === 'ENGAGED') {
+          const es = e.scale || 1;
+          const by = groundBaseY + e.y;
+          const isP2 = e.bossPhase === 2;
+          const isWindup = e.bossSkillStage === 'windup';
+          const auraColor = isP2 ? 'rgba(232, 121, 249, 0.34)' : 'rgba(244, 63, 94, 0.26)';
+          const pulse = 0.88 + Math.sin(g.time * (isWindup ? 16 : 6)) * 0.14;
+          ctx.save();
+          ctx.fillStyle = auraColor;
+          ctx.beginPath();
+          ctx.ellipse(e.x, by + 2, 74 * es * pulse, 16 * es * pulse, 0, 0, Math.PI * 2);
+          ctx.fill();
+          if (isWindup || isP2) {
+            ctx.strokeStyle = isWindup ? '#fbbf24' : '#e879f9';
+            ctx.lineWidth = isWindup ? 3.2 : 2;
+            ctx.globalAlpha = isWindup ? 0.85 : 0.45;
+            ctx.beginPath();
+            ctx.arc(e.x, by - 42 * es, (isWindup ? 66 : 58) * es * pulse, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
         drawEnemyTank(ctx, {
           enemyId: e.id,
           archetypeId: e.archetypeId,
@@ -6423,17 +6689,17 @@ export default function GameCanvas({
         }
         const py = groundBaseY + proj.y;
         const sprKey = proj.fromPlayer ? proj.type : proj.enemyArchetypeId ? getEnemyArchetype(proj.enemyArchetypeId).projectile?.id : null;
-        const spr = sprKey ? missileSpritesRef.current?.[sprKey] : null;
+        const spr = (proj.image && missileSpritesRef.current?.[proj.image]) || (sprKey ? missileSpritesRef.current?.[sprKey] : null);
+        const rot = Math.atan2(proj.vy, proj.vx);
         if (spr && spr.complete && spr.naturalWidth > 0) {
-          const rot = Math.atan2(proj.vy, proj.vx);
           const drawH =
             proj.type === 'nuke' || proj.radius >= 12
-              ? 34
-              : proj.type === 'basic-small' || proj.radius <= 7
-              ? 18
+              ? 36
+              : proj.type === 'basic-small' || proj.radius <= 7.5
+              ? 24
               : proj.type === 'basic-medium' || proj.radius <= 9
-              ? 23
-              : 28;
+              ? 28
+              : 32;
           const drawW = drawH * (spr.naturalWidth / Math.max(1, spr.naturalHeight));
           ctx.save();
           ctx.translate(proj.x, py);
@@ -6441,12 +6707,48 @@ export default function GameCanvas({
           ctx.drawImage(spr, -drawW * 0.68, -drawH / 2, drawW, drawH);
           ctx.restore();
         } else {
+          // Procedural realistic missile fallback (never a plain ball!)
+          const mLen = Math.max(20, proj.radius * 2.8);
+          const mRad = Math.max(4.5, proj.radius * 0.65);
           ctx.save();
-          ctx.fillStyle = proj.color;
-          ctx.strokeStyle = '#0f172a';
-          ctx.lineWidth = 2.6;
+          ctx.translate(proj.x, py);
+          ctx.rotate(rot);
+          // Exhaust thruster flame
+          ctx.fillStyle = '#fde047';
           ctx.beginPath();
-          ctx.arc(proj.x, py, proj.radius, 0, Math.PI * 2);
+          ctx.moveTo(-mLen * 0.48, -mRad * 0.65);
+          ctx.lineTo(-mLen * (0.95 + Math.random() * 0.25), 0);
+          ctx.lineTo(-mLen * 0.48, mRad * 0.65);
+          ctx.closePath();
+          ctx.fill();
+          // Tail fins
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.moveTo(-mLen * 0.45, -mRad);
+          ctx.lineTo(-mLen * 0.62, -mRad * 1.9);
+          ctx.lineTo(-mLen * 0.2, -mRad);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(-mLen * 0.45, mRad);
+          ctx.lineTo(-mLen * 0.62, mRad * 1.9);
+          ctx.lineTo(-mLen * 0.2, mRad);
+          ctx.closePath();
+          ctx.fill();
+          // Metallic missile body + warhead
+          ctx.fillStyle = '#cbd5e1';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.rect(-mLen * 0.48, -mRad, mLen * 0.72, mRad * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = proj.color || '#ef4444';
+          ctx.beginPath();
+          ctx.moveTo(mLen * 0.24, -mRad);
+          ctx.lineTo(mLen * 0.56, 0);
+          ctx.lineTo(mLen * 0.24, mRad);
+          ctx.closePath();
           ctx.fill();
           ctx.stroke();
           ctx.restore();
@@ -7099,20 +7401,22 @@ export default function GameCanvas({
         </div>
       )}
 
-      {/* Lightweight GPU-composited Crimson/Gold Edge Aura During Engaged Boss Battle (zero full-screen blur repaints!) */}
-      {hud.bossActive && stage.isFinal && phase === 'playing' && (
+      {/* Supernatural Crimson/Violet Edge Aura During Active Boss Battle */}
+      {hud.bossActive && phase === 'playing' && (
         <div
-          className="pointer-events-none fixed inset-0 z-[5] border-[4px] border-amber-400/55 animate-pulse"
-          style={{ willChange: 'opacity' }}
+          className={`pointer-events-none fixed inset-0 z-[5] border-[4px] animate-pulse ${
+            hud.bossPhase >= 2 ? 'border-fuchsia-400/60' : 'border-rose-500/50'
+          }`}
+          style={{ willChange: 'opacity', boxShadow: hud.bossPhase >= 2 ? 'inset 0 0 42px rgba(217,70,239,0.28)' : 'inset 0 0 32px rgba(244,63,94,0.22)' }}
         />
       )}
 
-      {/* Boss Incoming Dramatic Banner */}
+      {/* Supernatural Fighting-Game Boss Incoming Banner */}
       {hud.bossBanner && phase === 'playing' && (
-        <div className="pointer-events-none fixed inset-x-0 top-24 sm:top-28 z-20 flex justify-center">
-          <div className="modal-pop rounded-2xl bg-gradient-to-r from-slate-950 via-rose-700 to-slate-950 border-[4px] border-amber-400 px-6 py-2 shadow-2xl text-center">
-            <div className="text-[10px] sm:text-xs font-display tracking-[0.22em] text-yellow-200 uppercase animate-pulse">
-              {level.bossWarning || 'WARNING: BOSS APPROACHING'}
+        <div className="pointer-events-none fixed inset-x-0 top-24 sm:top-28 z-20 flex justify-center px-3">
+          <div className="modal-pop rounded-2xl bg-gradient-to-r from-slate-950/95 via-fuchsia-950/95 to-rose-950/95 border-[3px] border-amber-400 px-7 py-2.5 shadow-[0_0_38px_rgba(244,63,94,0.55)] text-center">
+            <div className="text-[10px] sm:text-xs font-display tracking-[0.26em] text-fuchsia-300 uppercase animate-pulse">
+              ⚔️ {level.bossWarning || 'SUPERNATURAL CHALLENGER APPROACHING'}
             </div>
             <div className="font-display text-lg sm:text-2xl text-amber-300 tracking-wider drop-shadow-[0_2px_0_#0f172a]">
               {hud.bossName}

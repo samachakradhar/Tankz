@@ -175,7 +175,10 @@ export default function BattleHealthHUD({
     ? 'linear-gradient(90deg, #b91c1c 0%, #ef4444 60%, #fb7185 100%)'
     : 'linear-gradient(90deg, #0284c7 0%, #0ea5e9 42%, #22d3ee 78%, #6ee7b7 100%)';
 
-  const redHpGrad = 'linear-gradient(270deg, #991b1b 0%, #dc2626 38%, #f97316 74%, #fbbf24 100%)';
+  const isBossPhase2 = showBossBar && (hud.bossPhase || 1) >= 2;
+  const redHpGrad = isBossPhase2
+    ? 'linear-gradient(270deg, #581c87 0%, #be123c 42%, #e879f9 82%, #fde047 100%)'
+    : 'linear-gradient(270deg, #991b1b 0%, #dc2626 38%, #f97316 74%, #fbbf24 100%)';
 
   return (
     <header className="hud-safe-top pointer-events-none fixed inset-x-0 top-0 z-20 flex items-start justify-between gap-1 sm:gap-2">
@@ -354,12 +357,17 @@ export default function BattleHealthHUD({
         </div>
       </div>
 
-      {/* ========== RIGHT: RED TEAM FINAL BOSS HEALTH BAR (ONLY visible when Final Boss is active!) ========== */}
+      {/* ========== RIGHT: SUPERNATURAL ACTION FIGHTING-GAME BOSS HEALTH BAR ========== */}
       {showBossBar ? (
       <div
         className={`hud-bar-slot relative flex items-center flex-row-reverse ${
           enemyTrack.shaking ? 'battle-hud-hit' : ''
         }`}
+        style={{
+          filter: isBossPhase2
+            ? 'drop-shadow(0 0 12px rgba(217, 70, 239, 0.55))'
+            : 'drop-shadow(0 0 10px rgba(244, 63, 94, 0.4))',
+        }}
       >
           {/* Gold Pentagonal Shield Crest with live Boss / Enemy PNG */}
           <ShieldCrest
@@ -373,18 +381,31 @@ export default function BattleHealthHUD({
           <div className="relative z-10 -mr-2.5 sm:-mr-3.5 flex-1 min-w-0 flex flex-col gap-[2px] sm:gap-[3px]">
             {/* Top Metallic Name Banner (right-aligned) */}
             <div
-              className="relative flex items-center justify-end border-y-[1.5px] border-l-[2px] border-amber-300/80 bg-gradient-to-l from-[#6b1111]/95 via-[#1f0a0a]/92 to-[#020617]/88 pr-3 sm:pr-4.5 pl-3 sm:pl-4 py-[2px] sm:py-[3px] shadow-md"
+              className={`relative flex items-center justify-between border-y-[1.5px] border-l-[2px] pr-3 sm:pr-4.5 pl-3 sm:pl-4 py-[2px] sm:py-[3px] shadow-md ${
+                isBossPhase2
+                  ? 'border-fuchsia-300/90 bg-gradient-to-l from-[#4a044e]/95 via-[#2e0736]/92 to-[#020617]/90'
+                  : 'border-amber-300/80 bg-gradient-to-l from-[#6b1111]/95 via-[#1f0a0a]/92 to-[#020617]/88'
+              }`}
               style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 4.5% 100%)' }}
             >
-              <span className="truncate font-display text-[7px] sm:text-[9.5px] lg:text-[10.5px] tracking-[0.06em] uppercase leading-none">
-                <span className="text-rose-300">{showBossBar ? 'BOSS // ' : 'RED TEAM // '}</span>
+              <span className={`hidden sm:inline-flex items-center gap-1 font-display text-[7px] lg:text-[8px] tracking-widest uppercase ${
+                isBossPhase2 ? 'text-fuchsia-300 animate-pulse' : 'text-amber-300/90'
+              }`}>
+                {isBossPhase2 ? '⚡ PHASE II' : '⚔️ PHASE I'}
+              </span>
+              <span className="truncate font-display text-[7px] sm:text-[9.5px] lg:text-[10.5px] tracking-[0.06em] uppercase leading-none ml-auto">
+                <span className={isBossPhase2 ? 'text-fuchsia-300' : 'text-rose-300'}>BOSS // </span>
                 <span className="text-white">{villainLabel}</span>
               </span>
             </div>
 
-            {/* Main Slanted Segmented Crimson-Orange-Gold HP Bar (fills right -> left) */}
+            {/* Main Slanted Segmented Supernatural HP Bar (fills right -> left) */}
             <div
-              className="hud-hp-bar relative h-[16px] sm:h-[22px] lg:h-[26px] w-full bg-gradient-to-l from-amber-300 via-yellow-200 to-orange-500 p-[2px] sm:p-[2.5px] shadow-[0_3px_10px_rgba(249,115,22,0.45)]"
+              className={`hud-hp-bar relative h-[16px] sm:h-[22px] lg:h-[26px] w-full p-[2px] sm:p-[2.5px] ${
+                isBossPhase2
+                  ? 'bg-gradient-to-l from-fuchsia-300 via-pink-300 to-purple-500 shadow-[0_3px_14px_rgba(217,70,239,0.55)]'
+                  : 'bg-gradient-to-l from-amber-300 via-yellow-200 to-orange-500 shadow-[0_3px_10px_rgba(249,115,22,0.45)]'
+              }`}
               style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 4% 100%)' }}
             >
               <div
@@ -404,6 +425,8 @@ export default function BattleHealthHUD({
                   <div className="battle-bar-shimmer-rev pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-yellow-100/45 to-transparent" />
                   <div className="pointer-events-none absolute inset-x-0 top-0 h-[36%] bg-white/22" />
                 </div>
+                {/* 50% Phase II Enrage Threshold Marker */}
+                <div className="pointer-events-none absolute inset-y-0 left-1/2 w-[2px] bg-white/65 shadow-[0_0_6px_#fff]" />
                 {/* Mirrored slanted armored segment dividers */}
                 <div
                   className="pointer-events-none absolute inset-0"
@@ -415,20 +438,32 @@ export default function BattleHealthHUD({
               </div>
             </div>
 
-            {/* Thin glowing fiery accent rail beneath Red HP bar */}
+            {/* Thin glowing supernatural energy rail beneath Boss HP bar */}
             <div className="flex items-center justify-end pl-3 sm:pl-5 pr-2.5 sm:pr-4 h-[5px] sm:h-[7px]">
-              <div className="h-[3px] w-full rounded-full bg-gradient-to-l from-amber-400 via-orange-500 to-red-700/80 opacity-90" />
+              <div className={`h-[3px] w-full rounded-full opacity-90 ${
+                isBossPhase2
+                  ? 'bg-gradient-to-l from-fuchsia-400 via-rose-500 to-purple-800/80'
+                  : 'bg-gradient-to-l from-amber-400 via-orange-500 to-red-700/80'
+              }`} />
             </div>
 
-            {/* Bottom HP Readout (right-aligned) + Target Icon */}
+            {/* Bottom HP Readout + Live Supernatural Skill / Action Callout */}
             <div className="flex items-end justify-between gap-1 pr-3 sm:pr-4.5 pl-1 sm:pl-2 leading-none">
-              <span className="hidden sm:inline-flex items-center gap-1 font-display text-[8px] lg:text-[9px] text-amber-300 uppercase tabular-nums">
-                <Flame className="w-3 h-3 text-orange-400 shrink-0" />
-                <span>{showBossBar ? 'BOSS' : `${villainTargets} LEFT`}</span>
+              <span className={`inline-flex items-center gap-1 font-display text-[7px] sm:text-[8px] lg:text-[9px] uppercase tabular-nums ${
+                hud.bossSkillLabel
+                  ? 'text-yellow-300 animate-pulse'
+                  : isBossPhase2
+                  ? 'text-fuchsia-300'
+                  : 'text-amber-300'
+              }`}>
+                <Flame className={`w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0 ${isBossPhase2 ? 'text-fuchsia-400' : 'text-orange-400'}`} />
+                <span className="truncate max-w-[95px] sm:max-w-[140px]">
+                  {hud.bossSkillLabel || (isBossPhase2 ? 'AWAKENED' : 'BOSS')}
+                </span>
               </span>
 
               <div className="flex items-baseline gap-1 ml-auto">
-                <span className="font-display text-[8px] sm:text-[10px] text-orange-400 tracking-wider">HP</span>
+                <span className={`font-display text-[8px] sm:text-[10px] tracking-wider ${isBossPhase2 ? 'text-fuchsia-300' : 'text-orange-400'}`}>HP</span>
                 <span className="font-display text-[11px] sm:text-[15px] lg:text-[17px] text-white tabular-nums drop-shadow-[0_2px_0_rgba(0,0,0,0.9)]">
                   {Math.max(0, villainHp).toLocaleString()}
                 </span>
